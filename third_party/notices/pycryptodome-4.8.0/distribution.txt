@@ -1,0 +1,2 @@
+pycryptodome 4.8.0
+License: BSD-2-Clause AND Unlicense AND MIT

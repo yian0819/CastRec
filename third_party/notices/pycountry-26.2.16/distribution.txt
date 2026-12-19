@@ -1,0 +1,2 @@
+pycountry 26.2.16
+License: LGPL-2.1-only

@@ -1,0 +1,17 @@
+# User guide
+
+## First launch
+
+Start TwitCastingRecorder.exe from the installed or extracted portable directory. Use Authentication to connect your account in the system browser. Follow the official authorization page and return to the application. If authorization expires, reconnect. The advanced authentication options are available for supported alternative credentials.
+
+Add a TwitCasting URL or account ID. Confirm the retrieved profile, enable automatic recording and start monitoring. Select a streamer to see live status, recording status, quality and recent history. A failed or unknown check does not mean the streamer is offline.
+
+## Recordings
+
+Use the streamer page to start or stop a recording manually. A stopped broadcast is not automatically recorded again, but a confirmed live broadcast can be started manually after the previous session finishes. Quality changes apply to the next recording. Open the recording folder or use Recording History to locate outputs.
+
+Settings include the recording directory, output format, quality, reconnect limits and source retention. Reconnects can leave gaps in content even when video processing succeeds. Source segments are retained on failure. Keep the application open until shutdown is confirmed.
+
+## Diagnostics
+
+Open Diagnostics to review environment information and recent error codes. Search and filter entries, open the local log folder, or preview and export a bounded report. Share only information you have reviewed. Settings and history are stored separately from the program so upgrades preserve user data.

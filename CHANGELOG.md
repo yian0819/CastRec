@@ -1,0 +1,11 @@
+# Changelog
+
+## 1.0.0-rc.1 — early local candidate
+
+- Desktop and CLI interfaces share a service for independent monitoring and recording.
+- Added bounded reconnects, separate segments, validated remux, SQLite history and recovery.
+- Added Windows worker containment, safe stopping, per-user settings and protected token storage.
+- Added three interface languages, themes and bounded diagnostic exports.
+- Hardened credential redaction and stop coordination, and removed test controls from frozen builds.
+
+This candidate remains subject to the [release checklist](docs/RELEASE_CHECKLIST.md). See the [local validation summary](docs/RELEASE_EVIDENCE.md) for evidence boundaries.

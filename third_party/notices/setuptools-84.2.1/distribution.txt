@@ -1,0 +1,2 @@
+setuptools 84.2.1
+See included upstream license texts.

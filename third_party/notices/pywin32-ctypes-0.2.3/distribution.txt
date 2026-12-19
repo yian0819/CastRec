@@ -1,0 +1,2 @@
+pywin32-ctypes 0.2.3 (build tool)
+See upstream license texts.

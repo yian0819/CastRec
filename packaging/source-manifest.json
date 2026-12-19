@@ -1,0 +1,26 @@
+{
+  "qtbase-6.12.1.tar.xz": {
+    "url": "https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtbase-everywhere-src-6.12.1.tar.xz",
+    "sha256": "cd837bb9fd631e20439a04eaa0c2f252f19ad92fdf5adf10229d0fbc2fab2d53"
+  },
+  "qtsvg-6.12.1.tar.xz": {
+    "url": "https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtsvg-everywhere-src-6.12.1.tar.xz",
+    "sha256": "6a7157a9a0556a129ae6582c7fbe57a0d6c0b83083cfcbd38d5d4a93b30c46e1"
+  },
+  "pyside-setup-6.12.1.tar.gz": {
+    "url": "https://github.com/pyside/pyside-setup/archive/refs/tags/v6.12.1.tar.gz",
+    "sha256": "89b455f2c8b7d2172826bbc62f02e7c1d28232ba91f4cf3cd084c87ced052c22"
+  },
+  "pycountry-26.2.16.tar.gz": {
+    "url": "https://files.pythonhosted.org/packages/de/1d/061b9e7a48b85cfd69f33c33d2ef784a531c359399ad764243399673c8f5/pycountry-26.2.16.tar.gz",
+    "sha256": "5b6027d453fcd6060112b951dd010f01f168b51b4bf8a1f1fc8c95c8d94a0801"
+  },
+  "certifi-2026.11.20.tar.gz": {
+    "url": "https://files.pythonhosted.org/packages/51/33/4cd27639502f010084bcef7a2036391dd637439901341ce1a530f36f6e51/certifi-2026.11.20.tar.gz",
+    "sha256": "af1cb240a8133f105aa52684a3a3258339d7f2fd0bd4e2812698ff5cf5588c4e"
+  },
+  "pyinstaller-6.22.3.tar.gz": {
+    "url": "https://files.pythonhosted.org/packages/63/41/f90302845945abd4ed647933ff5ee7c6ac93983187be67f897b6cb613331/pyinstaller-6.22.3.tar.gz",
+    "sha256": "05eb2f5615503e72939a7224d68b4aff572c6b0438ee4a17d0a4b481f399362d"
+  }
+}

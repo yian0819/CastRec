@@ -1,0 +1,2 @@
+streamlink 8.6.3
+License: BSD-2-Clause

@@ -1,0 +1,82 @@
+﻿# Python
+__pycache__/
+*.py[cod]
+.venv/
+.venv-*/
+.venv*/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+/dist/
+/build/
+/out/
+/wheelhouse/
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+credentials*.json
+secrets*.json
+tokens*.json
+
+# Local configuration
+config/local*
+config/config.json
+config.json
+/config/*.local.json
+*.local.json
+*.local.toml
+
+# Runtime data
+data/
+recordings/
+logs/
+*.db
+*.sqlite
+*.sqlite3
+*.db-*
+*.sqlite-*
+*.sqlite3-*
+*.log
+*.log.*
+*.part
+*.ts
+*.mp4
+*.mkv
+*.m3u8
+*.aac
+*.m4s
+
+# Generated distributions and installer packages
+*.exe
+*.dll
+*.pyd
+*.whl
+*.zip
+*.7z
+*.msi
+*.spec.bak
+*.tar.gz
+
+# IDE
+.vscode/
+.idea/
+
+# Python package metadata
+*.egg-info/
+
+# Private preparation evidence and superseded screenshots
+/docs/m5-i1-screenshots/
+/docs/PUBLIC_REPOSITORY_PREPARATION.md
+
+# Superseded or private publication preparation
+/docs/castrec-overview.png
+/docs/TWITCASTING_SUPPORT_INQUIRY.md

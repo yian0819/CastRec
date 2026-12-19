@@ -1,0 +1,2 @@
+altgraph 0.17.5 (build tool)
+See upstream license texts.

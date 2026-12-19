@@ -1,0 +1,2 @@
+sortedcontainers 2.4.0
+License: Apache 2.0

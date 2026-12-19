@@ -1,0 +1,38 @@
+{
+  "timezone": "Asia/Kuala_Lumpur",
+  "paths": {
+    "data_dir": "C:\\TwitCastingData"
+  },
+  "monitor": {
+    "poll_interval_seconds": 30,
+    "unknown_alert_threshold": 5
+  },
+  "scheduler": {
+    "post_live_cooldown_seconds": 300
+  },
+  "recorder": {
+    "primary_engine": "streamlink",
+    "reconnect_delay_seconds": 15,
+    "max_reconnect_attempts": 0
+  },
+  "media": {
+    "target_container": "mp4",
+    "keep_original_segments": false,
+    "duration_tolerance_seconds": 2,
+    "low_disk_action": "STOP_SAFELY",
+    "minimum_free_space_gb": 10
+  },
+  "comments": {
+    "enabled": false,
+    "poll_interval_seconds": 5,
+    "generate_ass": false,
+    "video_offset_seconds": 0
+  },
+  "streamers": [
+    {
+      "screen_id": "replace_with_screen_id",
+      "enabled": false,
+      "quality_preference": []
+    }
+  ]
+}
