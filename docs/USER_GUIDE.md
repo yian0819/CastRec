@@ -19,3 +19,11 @@ Settings include the recording directory, output format, quality, reconnect limi
 ## Diagnostics
 
 Open Diagnostics to review environment information and recent error codes. Search and filter entries, open the local log folder, or preview and export a bounded report. Share only information you have reviewed. Settings and history are stored separately from the program so upgrades preserve user data.
+
+## Stream access
+
+CastRec records accessible public live broadcasts with a compatible source.
+Members-only, password-protected, paid or ticketed, and other restricted streams
+are not supported, even with an active membership on the connected account.
+OAuth is used for API access and is not passed to the recording worker.
+Archived broadcasts are not supported. See the [FAQ](FAQ.md).

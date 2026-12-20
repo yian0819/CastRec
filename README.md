@@ -22,6 +22,32 @@ CastRec is an unofficial, independently developed Windows desktop recorder for a
 - Browse history and diagnostics in a multilingual desktop interface.
 - Connect an account through the official browser OAuth flow.
 
+## Supported Stream Types
+
+| Stream type | CastRec support |
+| --- | --- |
+| Public live streams | Supported, when an accessible compatible live source is available |
+| Members-only streams | Not supported |
+| Password-protected streams | Not supported |
+| Paid or ticketed streams | Not supported |
+| Other private or restricted streams | Not supported |
+| Archived broadcasts (VODs) | Not supported |
+
+## Authentication and Restricted Streams
+
+OAuth connects the account to the TwitCasting API for account and live-status
+requests. The recording worker does not receive the account token or membership
+entitlements. CastRec rejects broadcasts flagged as protected, membership or
+premiere by the API; flags and source availability can vary. A connected account
+does not grant the recorder access to restricted media.
+
+Members-only streams are not currently supported, even if the connected account has an active membership.
+
+Streamlink's plugin exposes a password option upstream, but CastRec does not
+integrate it. CastRec does not bypass access controls or download archived videos.
+See the [user guide](docs/USER_GUIDE.md), [FAQ](docs/FAQ.md) and
+[troubleshooting guide](docs/TROUBLESHOOTING.md).
+
 ## Download and installation
 
 See [Releases](https://github.com/yian0819/CastRec/releases) for available pre-releases. Run the x64 installer, launch CastRec, connect your account and add streamers. For portable use, extract the entire ZIP before launching CastRec.exe. Windows 11 x64 is the target. The installer and portable archive include FFmpeg and FFprobe. Verify the release checksums before running downloads.

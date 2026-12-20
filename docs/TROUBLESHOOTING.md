@@ -15,3 +15,11 @@ Check the recording directory permissions, free space and media tool availabilit
 ## Support
 
 Preview the diagnostic export and include the relevant error code. Preserve original files when investigating recovery problems. Avoid sharing raw databases, credentials, signed media URLs or private paths.
+
+## Restricted streams
+
+Connecting an OAuth account does not authorize the recording worker to access
+members-only or other restricted media. CastRec rejects restricted broadcasts
+when the API identifies them. It does not offer password or ticket access.
+If a public broadcast is detected but cannot be recorded, check Diagnostics for
+source availability or format errors. Do not share signed media URLs or tokens.
