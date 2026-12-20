@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0-rc.4
+
+- Allow user-selected recording folders on local and cloud-synchronized drives.
+- Validate runtime and system folders, overlapping application data, write access and available space.
+- Show localized, non-blocking cloud sync warnings.
+
 ## 1.0.0-rc.3
 
 - Fix first-launch configuration fields being shifted into incorrect types.

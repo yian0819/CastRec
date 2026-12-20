@@ -45,7 +45,19 @@ def create_broadcast_path(data_dir: Path, screen_id: str, broadcast_id: str, tim
     except (ZoneInfoNotFoundError, ValueError) as exc:
         raise FileManagerError(f"Unknown configured timezone: {timezone_name}") from exc
     date_part = datetime.now(timezone).strftime("%Y%m%d")
+    # Recheck at use time: removable drives and junction targets can change
+    # after settings were saved.
+    from twitcasting_recorder.path_policy import validate_paths
+    data_dir, recordings_dir = validate_paths(data_dir, recordings_dir)
+    root = (recordings_dir or data_dir / "recordings").resolve()
     directory = streamer_directory(data_dir, screen_id, recordings_dir) / f"{date_part}_{safe_component(broadcast_id)}"
+    resolved_directory = directory.resolve()
+    if not resolved_directory.is_relative_to(root):
+        raise FileManagerError("Recording folder points outside the selected location")
+    default_root = (data_dir / "recordings").resolve()
+    if ((resolved_directory.is_relative_to(data_dir) and not resolved_directory.is_relative_to(default_root))
+            or data_dir.is_relative_to(resolved_directory)):
+        raise FileManagerError("Recording session overlaps application data")
     suffix = 1
     candidate = directory
     reserved = reserved_directories or set()

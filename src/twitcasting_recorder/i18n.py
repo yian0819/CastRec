@@ -4,6 +4,14 @@ from __future__ import annotations
 LANGUAGES = {"zh-CN": "简体中文", "ja-JP": "日本語", "en-US": "English"}
 
 _ROWS = """
+path_cloud_warning|云同步可能影响录制性能或造成同步冲突。建议录制后再同步。|クラウド同期は録画性能に影響したり、競合を起こす場合があります。録画後の同期を推奨します。|Cloud sync may affect recording performance or cause conflicts. Consider syncing after recording.
+path_invalid|请选择有效的文件夹路径。|有効なフォルダーを選択してください。|Choose a valid folder path.
+path_runtime|请选择应用程序目录以外的文件夹。|アプリの実行フォルダー以外を選択してください。|Choose a folder outside the application runtime.
+path_system|请选择系统保护目录以外的文件夹。|システム保護フォルダー以外を選択してください。|Choose a folder outside protected system directories.
+path_overlap|录制目录不能与应用数据或配置目录重叠。请选择独立文件夹。|録画先とアプリのデータ・設定フォルダーが重複しています。別のフォルダーを選択してください。|Choose a recording folder separate from application data and settings.
+path_unavailable|驱动器不可用。请检查连接并重新选择文件夹。|ドライブを利用できません。接続を確認してフォルダーを選び直してください。|The drive is unavailable. Check its connection and choose the folder again.
+path_access|无法写入此文件夹。请检查权限或选择其他位置。|このフォルダーに書き込めません。権限を確認するか別の場所を選択してください。|This folder is not writable. Check permissions or choose another location.
+path_space|此位置的可用空间低于安全阈值。请选择空间更大的位置或调整磁盘策略。|空き容量が安全しきい値を下回っています。別の場所を選ぶかディスク設定を変更してください。|Free space is below the safety threshold. Choose another location or adjust the disk policy.
 theme|主题|テーマ|Theme
 theme_system|跟随系统|システムに合わせる|System
 theme_light|浅色|ライト|Light

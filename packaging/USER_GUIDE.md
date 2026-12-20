@@ -10,3 +10,7 @@ History contains output paths and segment results.
 Record only content you have permission to record. Reconnects can leave gaps.
 Review diagnostic exports before sharing. Existing per-user settings and
 recordings are retained.
+
+Recording folders can be on local, removable or cloud-synchronized drives.
+Cloud sync can affect performance or cause conflicts during recording.
+Choose a writable folder outside application and protected system directories.

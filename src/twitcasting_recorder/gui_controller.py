@@ -6,7 +6,7 @@ import json
 import logging
 import os
 import sys
-import tempfile
+import uuid
 import threading
 from dataclasses import replace
 from concurrent.futures import ThreadPoolExecutor
@@ -23,6 +23,7 @@ from twitcasting_recorder.profiles import AvatarCache, parse_identifier
 from twitcasting_recorder.application import ApplicationError, RecorderService
 from twitcasting_recorder.session import SessionStatePersistenceError
 from twitcasting_recorder.config import AppConfig, ConfigurationError, StreamerConfig, load_config
+from twitcasting_recorder.path_policy import check_destinations
 from twitcasting_recorder.persistence import (
     DataDirectoryLock, InstanceAlreadyRunningError, PersistenceError, SQLiteStore,
 )
@@ -56,6 +57,12 @@ class GuiConfigStore:
     def __init__(self, config_path: str | Path):
         self.path = Path(config_path)
 
+    def _temporary_file(self):
+        # Avoid tempfile's unbounded Windows retries on ACL denial.
+        path = self.path.parent / (self.path.name + "." + uuid.uuid4().hex + ".tmp")
+        flags = os.O_CREAT | os.O_EXCL | os.O_RDWR | getattr(os, "O_BINARY", 0)
+        return os.open(path, flags, 0o600), path
+
     def load(self) -> tuple[AppConfig, dict]:
         if not self.path.exists():
             payload = default_config_payload()
@@ -65,15 +72,14 @@ class GuiConfigStore:
 
     def save(self, payload: dict) -> tuple[AppConfig, dict]:
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        descriptor, temporary_name = tempfile.mkstemp(
-            prefix=self.path.name + ".", suffix=".tmp", dir=self.path.parent
-        )
-        temporary_path = Path(temporary_name)
+        descriptor, temporary_path = self._temporary_file()
         try:
             with os.fdopen(descriptor, "w", encoding="utf-8", newline="\n") as handle:
                 json.dump(payload, handle, indent=2, ensure_ascii=False)
                 handle.write("\n")
             config = load_config(temporary_path)
+            check_destinations(config.data_dir, config.recording_root,
+                               config.minimum_free_space_bytes, config.low_disk_action)
             os.replace(temporary_path, self.path)
             return config, payload
         except Exception:
@@ -86,15 +92,15 @@ class GuiConfigStore:
     def validate(self, payload: dict) -> AppConfig:
         """Validate a candidate GUI config without replacing the saved file."""
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        descriptor, temporary_name = tempfile.mkstemp(
-            prefix=self.path.name + ".validate.", suffix=".tmp", dir=self.path.parent
-        )
-        temporary_path = Path(temporary_name)
+        descriptor, temporary_path = self._temporary_file()
         try:
             with os.fdopen(descriptor, "w", encoding="utf-8", newline="\n") as handle:
                 json.dump(payload, handle, indent=2, ensure_ascii=False)
                 handle.write("\n")
-            return load_config(temporary_path)
+            config = load_config(temporary_path)
+            check_destinations(config.data_dir, config.recording_root,
+                               config.minimum_free_space_bytes, config.low_disk_action)
+            return config
         finally:
             temporary_path.unlink(missing_ok=True)
 

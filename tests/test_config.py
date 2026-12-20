@@ -114,20 +114,14 @@ def test_rejects_duplicate_streamers_and_quality_preference(tmp_path):
         load_config(path)
 
 
-def test_rejects_data_directory_inside_project(tmp_path):
+def test_allows_development_project_and_cloud_folders(tmp_path):
     from pathlib import Path
     import twitcasting_recorder.config as config_module
 
     project_path = Path(config_module.__file__).resolve().parents[2]
-    path = valid_config(tmp_path, paths={"data_dir": str(project_path / "recordings")})
-
-    with pytest.raises(ConfigurationError, match="outside the project"):
-        load_config(path)
-
-
-def test_rejects_onedrive_data_directory(tmp_path):
     cloud_path = tmp_path / "OneDrive - Personal" / "Recordings"
-    path = valid_config(tmp_path, paths={"data_dir": str(cloud_path)})
-
-    with pytest.raises(ConfigurationError, match="OneDrive"):
-        load_config(path)
+    path = valid_config(tmp_path, paths={"data_dir": str(project_path / "user-data"),
+                                         "recordings_dir": str(cloud_path)})
+    config = load_config(path)
+    assert config.data_dir == project_path / "user-data"
+    assert config.recording_root == cloud_path

@@ -27,3 +27,14 @@ Members-only, password-protected, paid or ticketed, and other restricted streams
 are not supported, even with an active membership on the connected account.
 OAuth is used for API access and is not passed to the recording worker.
 Archived broadcasts are not supported. See the [FAQ](FAQ.md).
+
+## Recording folders
+
+Choose a writable folder on a local or removable drive, including Desktop,
+Documents, Downloads, Videos or a custom location. Cloud-synchronized folders
+are allowed. Syncing during recording can affect performance or cause conflicts,
+so consider syncing after recording. CastRec checks access and available space
+when saving settings. If a drive is disconnected, reconnect it or choose another
+folder. Application data, runtime resources and protected system folders cannot
+be used as recording destinations. Existing recordings are never moved by a
+settings change.

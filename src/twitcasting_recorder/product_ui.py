@@ -6,6 +6,7 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QDia
     QStyle, QSystemTrayIcon, QVBoxLayout)
 
 from twitcasting_recorder.i18n import LANGUAGES, translate
+from twitcasting_recorder.path_policy import cloud_sync_path
 
 
 class FirstRun(QDialog):
@@ -27,6 +28,11 @@ class FirstRun(QDialog):
         browse.clicked.connect(self.browse)
         row.addWidget(browse)
         form.addRow(self.t("recordings_dir"), row)
+        self.cloud_warning = QLabel(self.t("path_cloud_warning"))
+        self.cloud_warning.setWordWrap(True)
+        form.addRow(self.cloud_warning)
+        self.directory.textChanged.connect(lambda value: self.cloud_warning.setVisible(cloud_sync_path(value)))
+        self.cloud_warning.setVisible(cloud_sync_path(self.directory.text()))
         self.streamer = QLineEdit()
         self.streamer.setPlaceholderText(self.t("input"))
         form.addRow(self.t("add"), self.streamer)

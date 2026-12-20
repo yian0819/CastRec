@@ -23,6 +23,7 @@ from twitcasting_recorder.auth import CALLBACK
 from twitcasting_recorder.file_manager import streamer_directory
 from twitcasting_recorder.i18n import LANGUAGES, translate
 from twitcasting_recorder.profiles import parse_identifier
+from twitcasting_recorder.path_policy import cloud_sync_path
 from twitcasting_recorder.security import redact_sensitive_text
 
 from twitcasting_recorder.theme import navigation_icon, stylesheet
@@ -228,6 +229,12 @@ class Settings(QDialog):
         self.data = path_field(general, "data_dir", str(config.data_dir))
         recording = section("record_settings")
         self.recordings = path_field(recording, "recordings_dir", str(config.recording_root))
+        self.cloud_warning = label(self.t("path_cloud_warning"), "muted")
+        recording.addRow(self.cloud_warning)
+        def update_cloud_warning(value):
+            self.cloud_warning.setVisible(cloud_sync_path(value))
+        self.recordings.textChanged.connect(update_cloud_warning)
+        update_cloud_warning(self.recordings.text())
         recording.addRow(button(self.t("open_folder"), lambda: parent.open_local_path(
             self.recordings.text().strip(), create=True)) if parent else QLabel())
         self.quality = quality_choice(self.t, config.default_quality)
@@ -1120,6 +1127,10 @@ class DesktopWindow(QMainWindow):
     def error(self, name, message):
         self.add_btn.setEnabled(True)
         display_message = re.sub(r"^TCR_[A-Z_]+:\s*", "", message)
+        path_code = display_message.partition(":")[0]
+        if path_code in {"path_invalid", "path_runtime", "path_system", "path_overlap",
+                         "path_unavailable", "path_access", "path_space"}:
+            message = display_message = self.t(path_code)
         key = {"Account already added": "duplicate", "Account not found": "notfound",
                "Authentication failed": "auth_failed", "API rate limit reached": "rate",
                "Profile lookup failed": "lookup_failed"}.get(display_message, "error")

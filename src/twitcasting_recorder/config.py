@@ -9,6 +9,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from twitcasting_recorder.path_policy import PathPolicyError, validate_paths
+
 
 SCREEN_ID_PATTERN = re.compile(r"(?:c:)?[A-Za-z0-9_]{1,100}\Z", re.ASCII)
 
@@ -152,25 +154,14 @@ def load_config(path: str | Path) -> AppConfig:
             raise ConfigurationError(f"{prefix}.quality_preference must not contain duplicates")
         streamers.append(StreamerConfig(screen_id, enabled, tuple(preference)))
 
-    data_dir = Path(paths["data_dir"]).expanduser()
-    project_dir = Path(__file__).resolve().parents[2]
+    recordings_value = paths.get("recordings_dir")
+    if recordings_value is not None and (not isinstance(recordings_value, str) or not recordings_value.strip()):
+        raise ConfigurationError("Recording folder must be a non-empty path or null")
     try:
-        resolved_data_dir = data_dir.resolve()
-        if resolved_data_dir.is_relative_to(project_dir.resolve()):
-            raise ConfigurationError("paths.data_dir must be outside the project directory")
-        if any(part.casefold().startswith("onedrive") for part in resolved_data_dir.parts):
-            raise ConfigurationError("paths.data_dir must not be inside a OneDrive folder")
-    except OSError as exc:
-        raise ConfigurationError("paths.data_dir cannot be resolved") from exc
-
-    recordings_dir = paths.get("recordings_dir")
-    if recordings_dir is not None:
-        if not isinstance(recordings_dir, str) or not recordings_dir.strip():
-            raise ConfigurationError("paths.recordings_dir must be a non-empty path or null")
-        recordings_dir = Path(recordings_dir).expanduser().resolve()
-        if (recordings_dir.is_relative_to(project_dir.resolve()) or
-                any(p.casefold().startswith("onedrive") for p in recordings_dir.parts)):
-            raise ConfigurationError("paths.recordings_dir must be outside the project and OneDrive")
+        resolved_data_dir, recordings_dir = validate_paths(
+            Path(paths["data_dir"]), Path(recordings_value) if recordings_value else None)
+    except PathPolicyError as exc:
+        raise ConfigurationError(str(exc)) from exc
     return AppConfig(
         data_dir=resolved_data_dir,
         timezone=timezone,
