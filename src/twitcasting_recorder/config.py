@@ -171,8 +171,21 @@ def load_config(path: str | Path) -> AppConfig:
         if (recordings_dir.is_relative_to(project_dir.resolve()) or
                 any(p.casefold().startswith("onedrive") for p in recordings_dir.parts)):
             raise ConfigurationError("paths.recordings_dir must be outside the project and OneDrive")
-    return AppConfig(resolved_data_dir, timezone, interval, tuple(streamers),
-                     int(minimum_gb * 1024**3), low_disk_action,
-                     reconnect_delay_seconds, max_reconnect_attempts, target_container, tolerance, tools_dir,
-                     ui.get("language", "zh-CN"), tuple(default_quality), recordings_dir, keep_original_segments,
-                     ui.get("theme", "system"))
+    return AppConfig(
+        data_dir=resolved_data_dir,
+        timezone=timezone,
+        poll_interval_seconds=interval,
+        streamers=tuple(streamers),
+        minimum_free_space_bytes=int(minimum_gb * 1024**3),
+        low_disk_action=low_disk_action,
+        reconnect_delay_seconds=reconnect_delay_seconds,
+        max_reconnect_attempts=max_reconnect_attempts,
+        target_container=target_container,
+        duration_tolerance_seconds=tolerance,
+        media_tools_dir=tools_dir,
+        language=ui.get("language", "zh-CN"),
+        default_quality=tuple(default_quality),
+        recordings_dir=recordings_dir,
+        keep_original_segments=keep_original_segments,
+        theme=ui.get("theme", "system"),
+    )

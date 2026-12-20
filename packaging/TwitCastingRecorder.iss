@@ -5,7 +5,7 @@
   #error OutputRoot must be specified
 #endif
 #ifndef ProductVersion
-  #define ProductVersion "1.0.0-rc.2"
+  #define ProductVersion "1.0.0-rc.3"
 #endif
 
 [Setup]

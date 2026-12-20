@@ -107,17 +107,25 @@ def _config_from_payload(payload: dict, path: Path) -> AppConfig:
     streamers = tuple(StreamerConfig(item["screen_id"], item.get("enabled", True),
                                      tuple(item.get("quality_preference", [])))
                       for item in payload["streamers"])
-    return AppConfig(data_dir, payload.get("timezone", "Asia/Kuala_Lumpur"),
-                     monitor.get("poll_interval_seconds", 30), streamers,
-                     int(media.get("minimum_free_space_gb", 10) * 1024**3),
-                     media.get("low_disk_action", "STOP_SAFELY"),
-                     recorder.get("reconnect_delay_seconds", 15),
-                     recorder.get("max_reconnect_attempts", 0), media.get("target_container", "mp4"),
-                     media.get("duration_tolerance_seconds", 2), media.get("tools_dir"),
-                     payload.get("ui", {}).get("language", "zh-CN"),
-                     Path(payload["paths"]["recordings_dir"]).expanduser().resolve()
-                     if payload["paths"].get("recordings_dir") else None,
-                     media.get("keep_original_segments", False), payload.get("ui", {}).get("theme", "system"))
+    return AppConfig(
+        data_dir=data_dir,
+        timezone=payload.get("timezone", "Asia/Kuala_Lumpur"),
+        poll_interval_seconds=monitor.get("poll_interval_seconds", 30),
+        streamers=streamers,
+        minimum_free_space_bytes=int(media.get("minimum_free_space_gb", 10) * 1024**3),
+        low_disk_action=media.get("low_disk_action", "STOP_SAFELY"),
+        reconnect_delay_seconds=recorder.get("reconnect_delay_seconds", 15),
+        max_reconnect_attempts=recorder.get("max_reconnect_attempts", 0),
+        target_container=media.get("target_container", "mp4"),
+        duration_tolerance_seconds=media.get("duration_tolerance_seconds", 2),
+        media_tools_dir=media.get("tools_dir"),
+        language=payload.get("ui", {}).get("language", "zh-CN"),
+        default_quality=tuple(recorder.get("default_quality_preference", ["best"])),
+        recordings_dir=Path(payload["paths"]["recordings_dir"]).expanduser().resolve()
+        if payload["paths"].get("recordings_dir") else None,
+        keep_original_segments=media.get("keep_original_segments", False),
+        theme=payload.get("ui", {}).get("theme", "system"),
+    )
 
 
 class GuiController(QObject):

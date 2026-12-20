@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0-rc.3
+
+- Fix first-launch configuration fields being shifted into incorrect types.
+- Keep the current sidebar page selected when opening Settings.
+- Add first-launch settings and navigation regression tests.
+
 ## 1.0.0-rc.2
 
 - Bundle a minimal LGPL FFmpeg/FFprobe build with matching source materials.

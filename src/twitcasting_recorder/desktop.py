@@ -533,6 +533,14 @@ class DesktopWindow(QMainWindow):
     def navigate(self, item):
         key = item.data(Qt.ItemDataRole.UserRole)
         if key == "settings":
+            # Settings is a dialog; keep the underlying page selected.
+            self.nav.clearSelection()
+            self.nav.setCurrentRow(-1)
+            for row in range(self.nav.count()):
+                candidate = self.nav.item(row)
+                if candidate.data(Qt.ItemDataRole.UserRole) == self.page:
+                    self.nav.setCurrentItem(candidate)
+                    break
             self.settings()
             return
         if key == "auth":
