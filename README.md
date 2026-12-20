@@ -4,7 +4,15 @@ CastRec is an unofficial, independently developed Windows desktop recorder for a
 
 ## Screenshot
 
-![CastRec overview with synthetic profiles](docs/castrec-release-overview.png)
+![CastRec overview](docs/screenshots-en/overview.png)
+
+| Streamer details | Recording history |
+| --- | --- |
+| ![Recording detail](docs/screenshots-en/recording-detail.png) | ![History](docs/screenshots-en/history.png) |
+
+| Streamer management | Settings | Dark theme |
+| --- | --- | --- |
+| ![Management](docs/screenshots-en/streamer-management.png) | ![Settings](docs/screenshots-en/settings.png) | ![Dark theme](docs/screenshots-en/dark-overview.png) |
 
 ## Features
 
@@ -16,7 +24,7 @@ CastRec is an unofficial, independently developed Windows desktop recorder for a
 
 ## Download and installation
 
-See [Releases](https://github.com/yian0819/CastRec/releases) for available pre-releases. Run the x64 installer or extract the entire portable ZIP and launch CastRec.exe. Windows 11 x64 is the target. FFmpeg and FFprobe must be installed separately and available on PATH or configured in Settings. Verify the release checksums before running downloads.
+See [Releases](https://github.com/yian0819/CastRec/releases) for available pre-releases. Run the x64 installer, launch CastRec, connect your account and add streamers. For portable use, extract the entire ZIP before launching CastRec.exe. Windows 11 x64 is the target. The installer and portable archive include FFmpeg and FFprobe. Verify the release checksums before running downloads.
 
 ## Quick start
 
@@ -38,14 +46,10 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\castrec-gui.exe
 ~~~
 
-Install the pinned [build requirements](packaging/build-requirements.txt) in the virtual environment and provide the Inno Setup compiler. Build with a new output directory.
-
-~~~powershell
-.\.venv\Scripts\python.exe -m pip install -r packaging/build-requirements.txt
-.\scripts\build_product_windows.ps1 -ISCC 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' -SourceMaterials '.\dist\castrec-sources' -OutputRoot '.\dist\castrec-rc1'
-~~~
-
-First collect pinned corresponding sources with `python scripts/collect_corresponding_sources.py dist/castrec-sources`. The build uses PyInstaller onedir. See [build notes](docs/BUILD_AND_RELEASE.md), [architecture](docs/ARCHITECTURE.md) and [testing](docs/TESTING.md).
+Install the pinned [build requirements](packaging/build-requirements.txt) in the
+virtual environment and provide Inno Setup. See [build instructions](docs/BUILD_AND_RELEASE.md)
+for the reproducible FFmpeg and application build. See [architecture](docs/ARCHITECTURE.md)
+and [testing](docs/TESTING.md).
 
 ## Limitations and support
 

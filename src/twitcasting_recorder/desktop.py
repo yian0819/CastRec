@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import copy
 import re
+import sys
 import time
 from datetime import datetime
 from pathlib import Path
@@ -267,7 +268,7 @@ class Settings(QDialog):
         for key, widget in (("retries", self.retries), ("delay", self.delay), ("space", self.space),
                             ("disk_action", self.action), ("tolerance", self.tolerance)):
             form.addRow(self.t(key), widget)
-        self.tools = path_field(form, "tools", config.media_tools_dir)
+        self.tools = None if getattr(sys, "frozen", False) else path_field(form, "tools", config.media_tools_dir)
         layout.addWidget(advanced)
         advanced.hide()
         toggle.toggled.connect(advanced.setVisible)
@@ -301,7 +302,7 @@ class Settings(QDialog):
             default_quality_preference=list(self.quality.currentData()))
         p.setdefault("media", {}).update(target_container=self.container.currentText(),
             minimum_free_space_gb=self.space.value(), low_disk_action=self.action.currentData(),
-            duration_tolerance_seconds=self.tolerance.value(), tools_dir=self.tools.text().strip() or None,
+            duration_tolerance_seconds=self.tolerance.value(), tools_dir=(self.tools.text().strip() or None) if self.tools else None,
             keep_original_segments=self.keep_segments.isChecked())
         return p
 

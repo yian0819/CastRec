@@ -14,6 +14,8 @@ Push-Location $root
 try {
     & $python -m PyInstaller --distpath $OutputRoot --workpath $work (Join-Path $root 'packaging\TwitCastingRecorder.spec')
     if ($LASTEXITCODE -ne 0) { throw 'PyInstaller failed.' }
+    & $python (Join-Path $root 'packaging\stamp_version.py') $destination
+    if ($LASTEXITCODE -ne 0) { throw 'Version stamping failed.' }
     & $python (Join-Path $root 'packaging\collect_licenses.py') $destination
     if ($LASTEXITCODE -ne 0) { throw 'License collection failed.' }
     Copy-Item -LiteralPath (Join-Path $root 'packaging\USER_GUIDE.md') -Destination $destination

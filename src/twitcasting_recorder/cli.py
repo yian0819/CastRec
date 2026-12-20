@@ -13,7 +13,7 @@ from twitcasting_recorder.api_client import ApiCredentials, LiveStatus
 from twitcasting_recorder.application import ApplicationError, RecorderService, validate_configuration
 from twitcasting_recorder.persistence import InstanceAlreadyRunningError, PersistenceError
 from twitcasting_recorder.config import ConfigurationError
-from twitcasting_recorder.runtime import default_config_path, media_executable, configure_tools
+from twitcasting_recorder.runtime import default_config_path, media_executable, configure_tools, bundled_media_error
 from twitcasting_recorder.local_control import request_stop
 
 
@@ -44,7 +44,8 @@ def check_env(
         if path:
             write(f"[OK] {name}: {path}")
         else:
-            write(f"[MISSING] {name}")
+            detail = bundled_media_error(executable) if getattr(sys, "frozen", False) else None
+            write(f"[MISSING] {name}" + (f": {detail}" if detail else ""))
             print_status = False
 
     write("")

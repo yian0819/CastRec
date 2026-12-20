@@ -5,7 +5,7 @@
   #error OutputRoot must be specified
 #endif
 #ifndef ProductVersion
-  #define ProductVersion "1.0.0"
+  #define ProductVersion "1.0.0-rc.2"
 #endif
 
 [Setup]
@@ -20,6 +20,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir={#OutputRoot}
 OutputBaseFilename=CastRec-Setup-x64
 SetupIconFile=app.ico
+LicenseFile=END_USER_TERMS.txt
 UninstallDisplayIcon={app}\CastRec.exe
 AppMutex=Local\TwitCastingRecorder.Application
 CloseApplications=no

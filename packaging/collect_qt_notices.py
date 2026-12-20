@@ -11,6 +11,7 @@ def main():
     expected = json.loads((Path(__file__).parent / "source-manifest.json").read_text(encoding="utf-8"))
     if manifest != expected:
         raise ValueError("Source manifest differs from pinned release")
+    index = {}
     for name, entry in manifest.items():
         path = sources / name
         if not path.is_file():
@@ -29,10 +30,15 @@ def main():
                 if not (("license" in lower and lower.endswith((".txt", ".md"))) or
                         lower.endswith(("attribution.json", "copying", "copyright"))):
                     continue
-                target = destination / name.split(".tar.")[0] / Path(*parts[1:])
+                # Flat names avoid Windows MAX_PATH failures in long install paths.
+                relative = name.split(".tar.")[0] + "/" + "/".join(parts[1:])
+                filename = hashlib.sha256(relative.encode()).hexdigest()[:20] + "_" + parts[-1]
+                target = destination / filename
                 target.parent.mkdir(parents=True, exist_ok=True)
                 with archive.extractfile(member) as source, target.open("wb") as out:
                     out.write(source.read())
+                index[filename] = relative
+    (destination / "index.json").write_text(json.dumps(index, indent=2), encoding="utf-8")
 
 if __name__ == "__main__":
     main()

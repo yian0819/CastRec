@@ -1,2 +1,5 @@
 # Preserve upstream license texts verbatim.
 third_party/notices/** -whitespace
+
+*.sh text eol=lf
+packaging/licenses/** -whitespace

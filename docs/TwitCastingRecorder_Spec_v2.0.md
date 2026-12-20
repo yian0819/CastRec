@@ -98,3 +98,11 @@ from the frozen CLI, and excludes test helpers and installation provenance
 from the frozen bundle. The local review includes source, frozen-worker,
 installer and bounded endurance evidence. Repository preparation does not
 authorize public distribution or change production behavior.
+
+## Self-contained Windows distribution
+
+The Windows installer and portable directory include separate FFmpeg and
+FFprobe executables. Frozen builds resolve and verify the bundled tools without
+falling back to PATH. Development builds may use explicit tool overrides.
+Distribute applicable licenses and matching corresponding sources. Missing
+or damaged bundled tools must produce actionable diagnostics.

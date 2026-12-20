@@ -2,9 +2,13 @@
 
 ## First launch
 
-Start TwitCastingRecorder.exe from the installed or extracted portable directory. Use Authentication to connect your account in the system browser. Follow the official authorization page and return to the application. If authorization expires, reconnect. The advanced authentication options are available for supported alternative credentials.
+For portable use, read and agree to END_USER_TERMS.txt before launching. The installer displays these terms during setup.
+
+Start CastRec.exe from the installed or extracted portable directory. Use Authentication to connect your account in the system browser. Follow the official authorization page and return to the application. If authorization expires, reconnect. The advanced authentication options are available for supported alternative credentials.
 
 Add a TwitCasting URL or account ID. Confirm the retrieved profile, enable automatic recording and start monitoring. Select a streamer to see live status, recording status, quality and recent history. A failed or unknown check does not mean the streamer is offline.
+
+The installer and portable archive include the required media tools. Extract the entire portable archive before launching.
 
 ## Recordings
 

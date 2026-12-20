@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import sys
 import threading
 import time
 from datetime import datetime, timezone
@@ -21,7 +22,7 @@ from twitcasting_recorder.session import RecordingSession, SessionStatus
 from twitcasting_recorder.worker_process import ProcessStreamlinkEngine
 from twitcasting_recorder.segmented_session import SegmentedRecordingSession
 from twitcasting_recorder.local_control import ControlServer
-from twitcasting_recorder.runtime import configure_tools, media_executable
+from twitcasting_recorder.runtime import bundled_media_error, configure_tools, media_executable
 from twitcasting_recorder.errors import Category, log_exception
 
 
@@ -149,6 +150,8 @@ class RecorderService:
             raise ApplicationError("At least one streamer must be enabled")
         missing = [name for name in ("ffmpeg", "ffprobe") if not media_executable(name)]
         if missing:
+            if getattr(sys, "frozen", False):
+                raise ApplicationError("; ".join(bundled_media_error(name) or name for name in missing))
             raise ApplicationError("Missing " + ", ".join(missing) +
                                    ". Install the tools and select their directory in Settings.")
         with self._lock:

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0-rc.2
+
+- Bundle a minimal LGPL FFmpeg/FFprobe build with matching source materials.
+- Refresh public screenshots in English and resolve packaged tools locally.
+
 ## 1.0.0-rc.1 — early local candidate
 
 - Desktop and CLI interfaces share a service for independent monitoring and recording.

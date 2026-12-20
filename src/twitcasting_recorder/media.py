@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import json
 import shutil
+import sys
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
-from twitcasting_recorder.runtime import media_executable, no_window_flags
+from twitcasting_recorder.runtime import bundled_media_error, media_executable, no_window_flags
 
 
 @dataclass(frozen=True)
@@ -22,7 +23,7 @@ def validate_transport_stream(path: Path, *, ffprobe: str | None = None,
                               runner=subprocess.run, timeout: int = 20) -> MediaValidation:
     executable = ffprobe or media_executable("ffprobe")
     if not executable:
-        return MediaValidation(False, "FFprobe was not found on PATH")
+        return MediaValidation(False, bundled_media_error("ffprobe") if getattr(sys, "frozen", False) else "FFprobe was not found on PATH")
     try:
         if not path.is_file() or path.stat().st_size == 0:
             return MediaValidation(False, "Recording file is missing or empty")

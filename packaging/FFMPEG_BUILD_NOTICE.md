@@ -1,24 +1,29 @@
-# Local release candidate media build
+# FFmpeg 8.1.1 build
 
-Provider: BtbN FFmpeg-Builds, Windows x64 LGPL static, n8.1 latest,
-downloaded 2026-12-18 from the official project release asset
-`ffmpeg-n8.1-latest-win64-lgpl-8.1.zip`.
+CastRec bundles locally built Windows x64 FFmpeg and FFprobe 8.1.1, licensed
+under LGPL-2.1-or-later. The unmodified upstream source is
+https://ffmpeg.org/releases/ffmpeg-8.1.1.tar.xz
+(SHA-256 b6863adde98898f42602017462871b5f6333e65aec803fdd7a6308639c52edf3).
 
-- Asset SHA-256: `8ce4a12189d8594359a821ef83d9b405bb6e49e0d84df2eaabe777b0b88697c7`
-- FFmpeg version: `n8.1.4-42-g989534991c-20261217`
-- FFmpeg source commit: `989534991c8d2367cceb9754ac572b8dfb6723a6`
-- ffmpeg.exe SHA-256: `34411ac1ab9e9450e9a40c79ca6529c70705eaca1110296627a611ec18a92c1f`
-- ffprobe.exe SHA-256: `7d41d4684ddb326835a01ff6b9c4d425c6e18ee68ec1964740b9d4c2d797016e`
-- Corresponding FFmpeg source archive SHA-256: `a6bee51a50591e82561efd448282d839ae0cc6206cede770ab1b1ebd79f0682e`
+The build uses LLVM MinGW 20261215 UCRT x86_64, clang 23.1.8.
+Toolchain release: https://github.com/mstorsjo/llvm-mingw/releases/tag/20261215
+Toolchain archive SHA-256: 3a8a99a53ba23f48e8f9c41214e3170a97aeb1b0b7d9dd2eb4e2c514669a2797
 
-Sources: [FFmpeg commit](https://github.com/FFmpeg/FFmpeg/tree/989534991c8d2367cceb9754ac572b8dfb6723a6),
-[build scripts](https://github.com/BtbN/FFmpeg-Builds),
-[license guidance](https://ffmpeg.org/legal.html).
-The executable reports LGPL version 3, with `--enable-version3` and without
-`--enable-gpl` or `--enable-nonfree`. Its full configure line can be obtained
-with `ffmpeg -version`. The exact FFmpeg source archive accompanies this
-candidate. This static build also includes third-party libraries. Before
-public distribution, obtain and verify the exact corresponding sources,
-licenses, build scripts and relinking materials for all applicable components.
-The moving release asset and repository link alone do not establish complete
-corresponding-source compliance. Public redistribution remains pending review.
+The complete configure command and build procedure are in
+build_ffmpeg_minimal.sh. No external codec libraries, GPL or nonfree options
+are enabled. The tools use Windows system UCRT libraries. Network access is
+handled by Streamlink; FFmpeg accepts file and pipe protocols. The build
+includes HLS, MPEG-TS, MOV/fMP4, concat and Matroska demuxers and MPEG-TS,
+MP4 and Matroska muxers. The application uses stream copy.
+
+The corresponding-source release asset contains the exact upstream archive,
+this build script and the binary hashes. License texts and LLVM/MinGW notices
+are included under licenses. See https://ffmpeg.org/legal.html. Users may
+replace the separate executables with compatible builds when developing;
+update the local hash manifest accordingly. No FFmpeg libraries are linked
+into CastRec.
+
+Published build binary SHA-256 values
+
+- ffmpeg.exe: f1bb989328a8bd664543ab7c6e51d848c51612d238d28c7c538586cfe3fddf1a
+- ffprobe.exe: a135d9cd144ed10332490f01637abca1768276b6fb6eaffc1c390a9da95cdc2e

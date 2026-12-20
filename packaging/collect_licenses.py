@@ -24,6 +24,8 @@ while pending:
         f"License: {dist.metadata.get('License-Expression') or dist.metadata.get('License') or 'See upstream'}\n",
         encoding="utf-8")
     for item in dist.files or []:
+        if item.suffix.lower() in (".py", ".pyc", ".pyo"):
+            continue
         parts = [part.lower() for part in item.parts]
         if ("licenses" in parts or item.name.lower().startswith(("license", "copying", "notice"))):
             source = Path(dist.locate_file(item))
@@ -40,3 +42,8 @@ if python_license.exists():
     shutil.copy2(python_license, destination / "Python-LICENSE.txt")
 for source in (Path(__file__).parent / "licenses").glob("*.txt"):
     shutil.copy2(source, destination / source.name)
+
+for name in ("ffmpeg-8.1.1", "llvm-mingw-20261215"):
+    shutil.copytree(Path(__file__).parent / "licenses" / name, destination / name)
+shutil.copy2(Path(__file__).parent / "FFMPEG_BUILD_NOTICE.md",
+             destination / "ffmpeg-8.1.1" / "BUILD-NOTICE.md")

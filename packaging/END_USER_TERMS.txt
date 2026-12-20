@@ -1,0 +1,13 @@
+CastRec - Third-party runtime terms
+
+CastRec original code is MIT licensed. Bundled third-party components retain
+their own terms, available in the licenses directory.
+
+By accepting these terms, you agree to preserve Microsoft's copyright,
+trademark and patent notices, not imply Microsoft endorsement, use the Microsoft
+Distributable Code only on Microsoft operating systems, runtime technologies
+or application platforms, and not include it in malicious, deceptive or
+unlawful programs. These restrictions apply to Microsoft Distributable Code.
+See licenses/CPython-3.12.10-crtlicense.txt for the Python Windows conditions.
+
+Third-party licenses and source information accompany the distribution.

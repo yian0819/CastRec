@@ -3,15 +3,19 @@ from PyInstaller.utils.hooks import collect_data_files, copy_metadata
 import os
 
 root = __import__("pathlib").Path(SPECPATH).parent
-media = None  # FFmpeg and FFprobe are external prerequisites.
-media_binaries = [(str(__import__("pathlib").Path(media) / (name + ".exe")), "media")
-                  for name in ("ffmpeg", "ffprobe")] if media else []
+from pathlib import Path
+media = Path(os.environ["TCR_MEDIA_DIR"]).resolve()
+media_files = [(str(media / name), "media") for name in
+               ("ffmpeg.exe", "ffprobe.exe", "sha256.json")]
+for source, _ in media_files:
+    if not Path(source).is_file():
+        raise RuntimeError("Missing bundled media resource")
 test_build = os.environ.get("TCR_LOCAL_TEST_BUILD") == "1"
 a = Analysis(
     [str(root / "packaging" / ("launcher_test.py" if test_build else "launcher.py"))],
     pathex=[str(root / "src")],
-    binaries=media_binaries,
-    datas=collect_data_files("certifi", include_py_files=True) + collect_data_files("pycountry", include_py_files=True) + collect_data_files("tzdata") + copy_metadata("streamlink")
+    binaries=[],
+    datas=media_files + collect_data_files("certifi", include_py_files=True) + collect_data_files("pycountry", include_py_files=True) + collect_data_files("tzdata") + copy_metadata("streamlink")
         + copy_metadata("twitcasting-recorder")
         + [(str(root / "src/twitcasting_recorder/public_app.json"), "twitcasting_recorder")],
     hiddenimports=[
@@ -37,7 +41,7 @@ a.datas = [entry for entry in a.datas if not unused_qt(entry)]
 a.pure = [entry for entry in a.pure if entry[0].split(".")[0] not in ("pycountry", "certifi")]
 pyz = PYZ(a.pure)
 gui = EXE(pyz, a.scripts, [], exclude_binaries=True, name="CastRec",
-          console=False, disable_windowed_traceback=False, icon=str(root / "packaging" / "app.ico"))
+          console=False, upx=False, disable_windowed_traceback=False, icon=str(root / "packaging" / "app.ico"))
 cli = EXE(pyz, a.scripts, [], exclude_binaries=True, name="CastRecCLI",
-          console=True)
-bundle = COLLECT(gui, cli, a.binaries, a.datas, name="CastRec")
+          console=True, upx=False)
+bundle = COLLECT(gui, cli, a.binaries, a.datas, name="CastRec", upx=False)
