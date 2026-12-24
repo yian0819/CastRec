@@ -684,12 +684,21 @@ def main(argv=None) -> int:
     controller = GuiController(args.config)
     from twitcasting_recorder.exception_boundaries import install_exception_boundaries
     restore_hooks = install_exception_boundaries(controller)
-    window = DesktopWindow(controller)
+    window = DesktopWindow(controller, defer_load=True)
+    from twitcasting_recorder.activation import ActivationServer
+    listener = ActivationServer(window)
+    controller.activation_ready.connect(listener.bind)
+    controller.secondary.connect(app.quit)
     from twitcasting_recorder.product_ui import DesktopIntegration
     integration = DesktopIntegration(window, controller, first_run=not args.config.exists(),
                                      hidden=args.hidden, auto_monitor=args.auto_monitor)
     window.integration = integration
-    window.show()
+    first_launch = integration.first_run
+    def present(config, payload):
+        if listener.pending or not (args.hidden and integration.can_hide() and not first_launch):
+            integration.restore()
+    controller.config_ready.connect(present)
+    QTimer.singleShot(0, controller.load_configuration)
     try:
         return app.exec()
     finally:

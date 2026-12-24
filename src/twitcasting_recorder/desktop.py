@@ -369,8 +369,31 @@ class Authentication(QDialog):
             self.accept()
 
 
+def segment_description(segment, tr):
+    import json
+    from fractions import Fraction
+    try:
+        probe = json.loads(segment.get("probe") or "{}")
+        video = next((v for v in probe.get("streams", []) if v.get("codec_type") == "video"), {})
+        parts = [tr("quality") + " · " + ", ".join(probe.get("preferred") or ["—"]),
+                 tr("source_name") + " · " + (segment.get("quality") or "—")]
+        if video.get("width") and video.get("height"):
+            parts.append(f"{video['width']}×{video['height']}")
+        if video.get("codec_name"):
+            parts.append(video["codec_name"])
+        if probe.get("bit_rate"):
+            parts.append(f"{int(probe['bit_rate']) / 1000:.1f} kb/s (TS)")
+        fps = video.get("avg_frame_rate")
+        if fps and fps not in ("0/0", "N/A") and Fraction(fps) > 0:
+            parts.append(f"{float(Fraction(fps)):.3f} fps")
+        parts.append(tr("cleanup_" + segment.get("cleanup_state", "UNKNOWN")))
+        return " · ".join(parts)
+    except (TypeError, ValueError, AttributeError, ZeroDivisionError):
+        return "—"
+
+
 class DesktopWindow(QMainWindow):
-    def __init__(self, controller):
+    def __init__(self, controller, *, defer_load=False):
         super().__init__()
         self.controller = controller
         self.language = "zh-CN"
@@ -474,7 +497,8 @@ class DesktopWindow(QMainWindow):
         self.timer.timeout.connect(controller.request_snapshot)
         self.timer.start()
         self.retranslate()
-        controller.load_configuration()
+        if not defer_load:
+            controller.load_configuration()
 
     def t(self, key, **kw):
         return translate(self.language, key, **kw)
@@ -920,6 +944,8 @@ class DesktopWindow(QMainWindow):
             target.addWidget(label(self.t("segments", n=len(segments))))
             retries = entry.get("retries", max(0, len(segments) - 1))
             target.addWidget(label(self.t("retry_count", n=retries), "muted"))
+            if entry.get("processing"):
+                target.addWidget(label(self.t("processing_result") + " · " + entry["processing"], "muted"))
             if retries or len(segments) > 1:
                 target.addWidget(label(self.t("gap"), "muted"))
             target.addWidget(label(entry.get("path", ""), "muted"))
@@ -929,12 +955,15 @@ class DesktopWindow(QMainWindow):
                                     self.open_local_path(p) if p else None))
             if segments:
                 for seg in segments:
+                    target.addWidget(label(segment_description(seg, self.t), "muted"))
                     path = seg.get("path", "")
                     target.addWidget(label(path, "muted"))
                     target.addWidget(button(self.t("source"), lambda checked=False, p=path:
                                             self.open_local_path(Path(p).parent) if p else None))
             if entry.get("error"):
-                target.addWidget(label(entry["error"], "muted"))
+                code, _, detail = entry["error"].partition(": ")
+                summary = self.t("err_" + code[4:].lower()) if code.startswith("TCR_") else ""
+                target.addWidget(label(f"{summary} · {detail}" if summary else entry["error"], "muted"))
 
     def add(self):
         value = self.input.text()
@@ -1125,6 +1154,11 @@ class DesktopWindow(QMainWindow):
         self.controller.request_snapshot()
 
     def error(self, name, message):
+        if name == "_config":
+            from twitcasting_recorder.errors import safe_detail
+            self.language = getattr(self.controller, "start_language", self.language)
+            message = (self.t("instance_busy") if "instance_busy" in message else
+                       self.t("startup_failure") + "\n" + safe_detail(message))
         self.add_btn.setEnabled(True)
         display_message = re.sub(r"^TCR_[A-Z_]+:\s*", "", message)
         path_code = display_message.partition(":")[0]
@@ -1157,6 +1191,10 @@ class DesktopWindow(QMainWindow):
         actions.addWidget(button(self.t("close"), dialog.accept))
         layout.addLayout(actions)
         dialog.exec()
+        if name == "_config":
+            self.controller.close_executor()
+            from PySide6.QtWidgets import QApplication
+            QApplication.quit()
 
     def warn(self, key):
         QMessageBox.warning(self, self.t("error"), self.t(key))

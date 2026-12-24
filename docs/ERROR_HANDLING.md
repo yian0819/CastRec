@@ -13,7 +13,7 @@ Diagnostics exports contain bounded environment and settings summaries and recog
 The structured boundary uses the `TCR_` prefix followed by one of
 `AUTH`, `API`, `NETWORK`, `RECORD_START`, `RECORD_RUNTIME`, `MEDIA_INPUT`,
 `WORKER`, `RECORD_STOP`, `DATABASE`, `FILESYSTEM`, `DISK`, `MEDIA_TOOL`,
-`MEDIA_VALIDATION`, `CONFIG`, `GUI` or `INTERNAL`. The record includes an
+`MEDIA_VALIDATION`, `MEDIA_CANCELLED`, `MEDIA_TIMEOUT`, `SHUTDOWN`, `CONFIG`, `GUI` or `INTERNAL`. The record includes an
 operation, UTC timestamp, recoverability and a suggested action. Codes identify
 categories, so several causes can share a code.
 
@@ -22,3 +22,7 @@ structured record. A diagnostic export does not include raw exception text or
 stack traces. Review the local rotating log separately when a code is insufficient.
 Redaction recognizes known credential patterns and cannot identify arbitrary
 unlabelled secrets.
+
+## Media and startup failures
+
+MEDIA_INPUT covers rejected sources or incompatible segments. MEDIA_TOOL includes FFmpeg failures. MEDIA_VALIDATION indicates rejected output. MEDIA_CANCELLED identifies explicit cancellation and MEDIA_TIMEOUT indicates a processing deadline. SHUTDOWN reports work still pending at exit. INTERNAL covers unexpected exceptions. OFFLINE is never a cancellation command for FFmpeg. Exports summarize codes without raw media URLs. Without configuration the report indicates initialization failure and omits recording paths.

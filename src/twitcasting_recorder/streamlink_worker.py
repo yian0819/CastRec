@@ -11,6 +11,7 @@ from pathlib import Path
 from requests.exceptions import ConnectionError as RequestConnectionError, Timeout as RequestTimeout
 from streamlink.exceptions import StreamError
 
+from twitcasting_recorder.engine import source_label
 from twitcasting_recorder.engine import (
     EngineError, InsufficientDiskSpaceError, RecordingWriteError, StreamlinkEngine, StreamReadError,
     StreamUnavailableError, UnsupportedMediaFormatError,
@@ -137,7 +138,8 @@ def _run() -> int:
             result = engine.record_to_file(
                 config["url"], tuple(config["preferences"]), Path(config["path"]), stop,
                 on_reader_open=opened, on_first_packet=lambda: emit("READY"),
-                on_stream_selected=lambda name: emit("SELECTED", quality=name[:100]),
+                on_sources=lambda names: emit("SOURCES", names=names),
+                on_stream_selected=lambda name: emit("SELECTED", quality=source_label(name)),
                 close_reader=close_reader,
                 on_disk_warning=disk_warning,
                 sync_on_close=True,

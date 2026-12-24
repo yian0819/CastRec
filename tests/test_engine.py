@@ -48,8 +48,9 @@ def test_twitcasting_prefers_transport_hls_over_websocket_best():
                "best": websocket, "worst": object()}
     assert StreamlinkEngine.choose_stream(streams, ("best",)) == "hls_high"
     assert StreamlinkEngine.choose_stream(streams, ("worst",)) == "hls_low"
-    assert StreamlinkEngine.choose_stream(streams, ("720p",)) == "hls_low"
-    assert StreamlinkEngine.choose_stream({"ws_main": websocket, "best": websocket}, ("best",)) == "ws_main"
+    assert StreamlinkEngine.choose_stream(streams, ("720p",)) == "hls_high"
+    with pytest.raises(EngineError):
+        StreamlinkEngine.choose_stream({"ws_main": websocket, "best": websocket}, ("best",))
 
 
 def test_worker_diagnostics_do_not_include_exception_message():
@@ -184,3 +185,23 @@ def test_writer_error_is_an_engine_failure_and_reader_is_closed(tmp_path, monkey
 
     assert reader.closed
     assert (tmp_path / "recording.ts.part").is_file()
+
+
+@pytest.mark.parametrize("short_first", [False, True])
+def test_stop_at_buffer_boundary_keeps_complete_packets(tmp_path, short_first):
+    stop = threading.Event()
+    source = io.BytesIO(packet(1) * 1000)
+
+    class Reader(FakeReader):
+        def read(self, size):
+            if short_first and source.tell() == 0:
+                return source.read(233)
+            stop.set()
+            return source.read(size)
+
+    reader = Reader()
+    engine = StreamlinkEngine(session_factory=lambda: FakeSession({"hls_high": FakeStream(reader)}))
+    output = tmp_path / "stream.ts"
+    result = engine.record_to_file("hls://local", ("best",), output, stop)
+    assert source.tell() == result.bytes_written == output.stat().st_size
+    assert result.trailing_bytes_discarded == 0 and reader.closed

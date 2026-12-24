@@ -19,8 +19,13 @@ from twitcasting_recorder.runtime import media_executable, no_window_flags
 from twitcasting_recorder.worker_process import verify_packet_alignment
 
 
+from twitcasting_recorder.errors import Category
+
+
 class RemuxError(RuntimeError):
-    pass
+    def __init__(self, message, category=Category.MEDIA):
+        super().__init__(message)
+        self.category = category
 
 
 def _codec_hash(stream: dict):
@@ -57,12 +62,12 @@ def probe_media(path: Path) -> dict:
         if not math.isfinite(duration) or duration <= 0 or not any(s.get("codec_type") == "video" for s in streams):
             raise RemuxError("Invalid media duration or missing video")
         fields = ("codec_type", "codec_name", "profile", "level", "width", "height", "pix_fmt",
-                  "field_order", "sample_aspect_ratio", "r_frame_rate", "color_range", "color_space",
+                  "field_order", "sample_aspect_ratio", "avg_frame_rate", "r_frame_rate", "color_range", "color_space",
                   "sample_rate", "channels", "channel_layout", "extradata_hash")
         signature = [{**{k: s.get(k) for k in fields}, "extradata_hash": _codec_hash(s)}
                      for s in streams if s.get("codec_type") in ("video", "audio")]
         return {"duration": duration, "format": data["format"]["format_name"],
-                "streams": signature, "size": path.stat().st_size}
+                "bit_rate": data["format"].get("bit_rate"), "streams": signature, "size": path.stat().st_size}
     except (OSError, subprocess.TimeoutExpired, ValueError, KeyError, TypeError) as exc:
         raise RemuxError(f"Media probe failed ({type(exc).__name__})") from None
 
@@ -87,7 +92,7 @@ def validate_output(path: Path, sources: list[dict], container: str, tolerance: 
     # to avcC, or AAC AudioSpecificConfig). Compare decoded stream parameters here.
     def parameters(streams):
         # r_frame_rate is a demuxer estimate and can change at concat boundaries.
-        return [{k: v for k, v in s.items() if k not in ("extradata_hash", "r_frame_rate")} for s in streams]
+        return [{k: v for k, v in s.items() if k not in ("extradata_hash", "r_frame_rate", "avg_frame_rate")} for s in streams]
     if not sources or any(parameters(info["streams"]) != parameters(s["streams"]) for s in sources):
         raise RemuxError("Output streams do not match source streams")
     if abs(info["duration"] - sum(s["duration"] for s in sources)) > tolerance * len(sources):
@@ -106,11 +111,14 @@ def publish_new(source: Path, destination: Path) -> None:
 
 def remux_segments(paths: list[Path], output: Path, temporary: Path, container: str,
                    tolerance: float, stop: object, on_validated=None, *, timeout_seconds=21600) -> dict:
-    sources = [probe_segment(path) for path in paths]
+    try:
+        sources = [probe_segment(path) for path in paths]
+    except RemuxError as exc:
+        raise RemuxError(str(exc), Category.INPUT) from exc
     def source_parameters(source):
-        return [{k: v for k, v in s.items() if k != "r_frame_rate"} for s in source["streams"]]
+        return [{k: v for k, v in s.items() if k not in ("r_frame_rate", "avg_frame_rate")} for s in source["streams"]]
     if not sources or any(source_parameters(s) != source_parameters(sources[0]) for s in sources[1:]):
-        raise RemuxError("Segment codecs or stream parameters are incompatible")
+        raise RemuxError("Segment codecs or stream parameters are incompatible", Category.INPUT)
     executable = media_executable("ffmpeg")
     if not executable:
         raise RemuxError("FFmpeg unavailable")
@@ -130,7 +138,7 @@ def remux_segments(paths: list[Path], output: Path, temporary: Path, container: 
                 escaped = path.resolve().as_posix().replace("'", "'\\''")
                 handle.write(f"file '{escaped}'\n")
         if stop.is_set():
-            raise RemuxError("Media processing cancelled")
+            raise RemuxError("Media processing cancelled", Category.CANCELLED)
         process = subprocess.Popen(
             [executable, "-nostdin", "-hide_banner", "-loglevel", "warning", "-xerror", "-n", "-f", "concat",
              "-safe", "0", "-i", str(manifest), "-map", "0:v:0", "-map", "0:a?",
@@ -151,17 +159,22 @@ def remux_segments(paths: list[Path], output: Path, temporary: Path, container: 
         stderr_reader.start()
         deadline = time.monotonic() + timeout_seconds
         while process.poll() is None:
-            if stop.wait(0.1) or time.monotonic() > deadline:
-                raise RemuxError("Media processing cancelled or timed out")
+            if stop.wait(0.1):
+                raise RemuxError("Media processing cancelled", Category.CANCELLED)
+            if time.monotonic() > deadline:
+                raise RemuxError("Media processing timed out", Category.TIMEOUT)
         if process.returncode != 0:
             raise RemuxError(f"FFmpeg failed (exit={process.returncode})")
         stderr_reader.join(5)
         if stderr_reader.is_alive() or timestamp_error.is_set():
             raise RemuxError("FFmpeg reported unsafe timestamps or diagnostics did not close")
-        info = validate_output(temporary, sources, container, tolerance)
+        try:
+            info = validate_output(temporary, sources, container, tolerance)
+        except RemuxError as exc:
+            raise RemuxError(str(exc), Category.VALIDATION) from exc
         info["ffmpeg_exit_code"] = process.returncode
         if stop.is_set():
-            raise RemuxError("Media processing cancelled")
+            raise RemuxError("Media processing cancelled", Category.CANCELLED)
         if on_validated:
             on_validated(info)
         publish_new(temporary, output)

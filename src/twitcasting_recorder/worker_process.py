@@ -90,7 +90,7 @@ class RecordingWorker:
                     raise ValueError("oversized protocol message")
                 message = json.loads(line)
                 if (not isinstance(message, dict) or message.get("version") != 1
-                        or message.get("kind") not in ("READY", "STOPPED", "ENDED", "ERROR", "DISK_WARNING", "SELECTED")):
+                        or message.get("kind") not in ("READY", "STOPPED", "ENDED", "ERROR", "DISK_WARNING", "SELECTED", "SOURCES")):
                     raise ValueError("invalid protocol message")
                 with self._guard:
                     if len(self.messages) >= 64:
@@ -197,13 +197,16 @@ class RecordingWorker:
             for message in self.messages[consumed:]:
                 if message["kind"] == "SELECTED":
                     selected = message.get("quality")
+            from twitcasting_recorder.engine import source_label
+            offered = next((tuple(source_label(n) for n in m["names"][:40])
+                            for m in self.messages if m["kind"] == "SOURCES"), ())
             terminal = [m for m in self.messages if m["kind"] in ("STOPPED", "ENDED", "ERROR")]
             if (ready and self.process.returncode == 0 and len(terminal) == 1
                     and terminal[0].get("kind") == "ENDED" and terminal[0].get("reason") == "NATURAL_EOF"):
                 size = terminal[0].get("bytes_written")
                 if type(size) is int and size > 0 and terminal[0].get("trailing_bytes") == 0:
                     verify_packet_alignment(Path(config["path"]), size)
-                    return RecordingResult(Path(config["path"]), size, 0, "NATURAL_EOF", selected)
+                    return RecordingResult(Path(config["path"]), size, 0, "NATURAL_EOF", selected, offered)
             if (not ready or not self.stop_sent or self.process.returncode != 0 or len(terminal) != 1
                     or terminal[0].get("kind") != "STOPPED" or terminal[0].get("reason") != "STOP"):
                 reason = terminal[0].get("reason") if len(terminal) == 1 else "NO_TERMINAL"
@@ -240,7 +243,7 @@ class RecordingWorker:
                     or not 0 <= trailing < 188):
                 raise EngineError("Worker returned incomplete media")
             verify_packet_alignment(Path(config["path"]), size)
-            return RecordingResult(Path(config["path"]), size, trailing, "STOP", selected)
+            return RecordingResult(Path(config["path"]), size, trailing, "STOP", selected, offered)
         except EngineError:
             self.failed = True
             raise

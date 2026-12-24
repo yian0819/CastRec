@@ -59,6 +59,10 @@ class DesktopIntegration(QObject):
         self.window, self.controller = window, controller
         self.first_run, self.hidden, self.auto_monitor = first_run, hidden, auto_monitor
         self.quitting = False
+        self.guard = QTimer(self)
+        self.guard.setInterval(3000)
+        self.guard.timeout.connect(self.check_tray)
+        self.explained = False
         self.previous = {}
         self.previous_disk = False
         self.sessions = {}
@@ -76,10 +80,9 @@ class DesktopIntegration(QObject):
         self.quit_action = self.menu.addAction("")
         self.quit_action.triggered.connect(self.quit)
         self.tray.setContextMenu(self.menu)
+        self.tray.setToolTip("CastRec")
         self.tray.activated.connect(lambda reason: self.restore() if reason == QSystemTrayIcon.ActivationReason.DoubleClick else None)
         self.available = QSystemTrayIcon.isSystemTrayAvailable()
-        if self.available:
-            self.tray.show()
         window.installEventFilter(self)
         controller.config_ready.connect(self.loaded)
         controller.snapshot_ready.connect(self.snapshot)
@@ -93,9 +96,12 @@ class DesktopIntegration(QObject):
             action.setText(t(key))
 
     def loaded(self, config, payload):
+        if self.available:
+            self.tray.show()
         self.relabel()
-        if self.hidden and self.available and not self.first_run:
+        if self.hidden and self.can_hide() and not self.first_run:
             self.window.hide()
+            self.guard.start()
         if self.first_run:
             self.first_run = False
             QTimer.singleShot(0, self.guide)
@@ -146,6 +152,25 @@ class DesktopIntegration(QObject):
         elif monitor:
             self.window.start()
 
+    def check_tray(self):
+        if self.window.isVisible() or self.window._closing:
+            self.guard.stop()
+        elif not self.can_hide():
+            self.restore()
+
+    def can_hide(self):
+        return (self.available and QSystemTrayIcon.isSystemTrayAvailable()
+                and self.tray.isVisible() and not self.tray.icon().isNull())
+
+    def hide_in_tray(self):
+        if not self.can_hide() or self.quitting or self.window._closing:
+            return
+        self.window.hide()
+        self.guard.start()
+        if not self.explained:
+            self.explained = True
+            self.tray.showMessage("CastRec", self.window.t("tray_running"))
+
     def restore(self):
         self.window.showNormal()
         self.window.raise_()
@@ -157,14 +182,15 @@ class DesktopIntegration(QObject):
         self.window.close()
 
     def eventFilter(self, obj, event):
-        if (obj is self.window and event.type() == QEvent.Type.WindowStateChange and self.available
+        if (obj is self.window and event.type() == QEvent.Type.WindowStateChange and self.can_hide()
                 and self.window.isMinimized()
                 and (self.controller.payload or {}).get("ui", {}).get("minimize_tray", True)):
-            QTimer.singleShot(0, self.window.hide)
+            QTimer.singleShot(0, lambda: self.hide_in_tray() if self.window.isMinimized() else None)
         if obj is self.window and event.type() == QEvent.Type.Close and not self.quitting:
             p = self.controller.payload or {}
-            if self.available and p.get("ui", {}).get("tray_close", False):
-                self.window.hide()
+            if self.can_hide() and not self.window._closing and p.get("ui", {}).get("tray_close", False):
+                event.ignore()
+                self.hide_in_tray()
                 return True
         return super().eventFilter(obj, event)
 

@@ -390,7 +390,7 @@ class RecorderService:
                                                 reserved_directories=self._store.reserved_recording_directories(),
                                                 **options)
             session_class = SegmentedRecordingSession if self._segmented else RecordingSession
-            options = ({"store": self._store, "retry_check": self._confirm_retry, "config": self.config}
+            options = ({"store": self._store, "retry_check": self._confirm_retry, "confirm_end": self._confirm_end, "config": self.config}
                        if self._segmented else {})
             session = session_class(
                 screen_id=screen_id,
@@ -426,6 +426,34 @@ class RecorderService:
             old_session.stop(timeout=0, reason="BROADCAST_CHANGED")
         self._logger.info("recording session dispatched screen_id=%s broadcast_id=%s",
                           screen_id, broadcast_id)
+
+    def _confirm_end(self, screen_id, broadcast_id, stop_event):
+        """Ask for at most two fresh budgeted observations after EOF."""
+        deadline = time.monotonic() + 15
+        with self._observation_changed:
+            for attempt in range(2):
+                if stop_event.is_set() or self._stop_event.is_set() or time.monotonic() >= deadline:
+                    return "UNCONFIRMED"
+                previous = self._observations.get(screen_id, 0)
+                self._requested.add(screen_id)
+                self._wake_event.set()
+                while self._observations.get(screen_id, 0) == previous:
+                    if stop_event.is_set() or self._stop_event.is_set() or time.monotonic() >= deadline:
+                        return "UNCONFIRMED"
+                    self._observation_changed.wait(0.1)
+                result = self._states.get(screen_id)
+                if result and result.status == LiveStatus.OFFLINE:
+                    return "OFFLINE"
+                if result and result.status == LiveStatus.LIVE and result.broadcast_id:
+                    if result.broadcast_id != broadcast_id:
+                        return "REPLACED"
+                    if attempt:
+                        return "LIVE"
+                if not attempt:
+                    self._observation_changed.wait_for(
+                        lambda: stop_event.is_set() or self._stop_event.is_set(),
+                        timeout=min(2, max(0, deadline - time.monotonic())))
+            return "UNCONFIRMED"
 
     def _confirm_retry(self, screen_id, broadcast_id, stop_event):
         """Wait for a fresh regular poll, sharing the existing API request budget."""
@@ -553,7 +581,7 @@ class RecorderService:
 
     def close(self) -> bool:
         """Stop work and release this service's data-directory lock."""
-        result = self.stop_monitoring()
+        result = self.stop_monitoring(timeout=90)
         if result:
             self._release_instance_lock()
         return result

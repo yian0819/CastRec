@@ -22,6 +22,14 @@ CastRec is an unofficial, independently developed Windows desktop recorder for a
 - Browse history and diagnostics in a multilingual desktop interface.
 - Connect an account through the official browser OAuth flow.
 
+## Recording behavior in rc.5
+
+A resolution setting is a preference. CastRec uses compatible source heights when available and ranks named HLS variants otherwise. History shows the selected source and measured segment properties when available. A 1080p preference cannot create a 1080p stream.
+
+After the stream ends, CastRec checks broadcast status before treating natural EOF as a normal end. Going offline during video processing leaves FFmpeg running. With retention disabled, eligible TS segments are removed only after verified publication and database completion.
+
+When using the Windows tray, launch CastRec again to restore the window or choose **Exit safely** from the tray menu to finish pending work. See the [user guide](docs/USER_GUIDE.md).
+
 ## Supported Stream Types
 
 | Stream type | CastRec support |

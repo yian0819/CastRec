@@ -47,7 +47,7 @@ class TransportReader:
 
     def read(self, size):
         if not self.started:
-            first = self.source.read(65536)
+            first = self.source.read(size)
             if not first:
                 return b""
             while len(first) < 8:

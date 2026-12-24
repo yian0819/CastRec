@@ -64,6 +64,27 @@ class RecordingResult:
     trailing_bytes_discarded: int
     termination_reason: str = "STOP"
     stream_name: str | None = None
+    offered: tuple[str, ...] = ()
+
+
+def source_label(name):
+    return name if isinstance(name, str) and re.fullmatch(
+        r"(?:hls_(?:high|medium|low)|ws_(?:main|base|mobilesource)|best|worst|live|high|medium|low|[0-9]{2,4}p(?:[0-9]+)?(?:_alt[0-9]*)?)",
+        name, re.I) else "unknown"
+
+
+def source_height(name, stream):
+    # Streamlink retains the parsed master playlist on variant streams.
+    for item in getattr(getattr(stream, "multivariant", None), "playlists", ()) or ():
+        if getattr(item, "uri", None) and item.uri == getattr(stream, "url", None):
+            height = getattr(getattr(getattr(item, "stream_info", None), "resolution", None), "height", None)
+            if isinstance(height, int) and height > 0:
+                return height
+    height = getattr(stream, "height", None)
+    if isinstance(height, int) and height > 0:
+        return height
+    match = re.fullmatch(r"(\d{2,4})p(?:\d+(?:\.\d+)?)?(?:_[a-zA-Z0-9_]+)?", name, re.I)
+    return int(match[1]) if match else None
 
 
 class TsPacketWriter:
@@ -132,61 +153,42 @@ class StreamlinkEngine:
 
     @staticmethod
     def choose_stream(streams: dict, preferences: tuple[str, ...] | list[str]) -> str:
-        # TwitCasting's ws_* streams contain fragmented MP4, whereas this
-        # recording pipeline requires MPEG-TS. Streamlink's best alias ranks
-        # ws_main first. Prefer the plugin's HLS variants for this pipeline.
-        hls = [name for name in streams if name.startswith("hls_")]
-        if hls and any(name.startswith("ws_") for name in streams):
-            ordered = [name for name in ("hls_high", "hls_medium", "hls_low") if name in hls]
-            ordered.extend(name for name in hls if name not in ordered)
-            for preference in preferences:
-                if preference in ordered:
-                    return preference
-                if preference == "best":
-                    return ordered[0]
-                if preference == "worst":
-                    return ordered[-1]
-                # These names do not establish a pixel height. Choose the
-                # lowest offered HLS variant rather than invent a resolution.
-                if re.fullmatch(r"\d{2,4}p(?:\d+)?", preference, re.I):
-                    return ordered[-1]
-            raise EngineError("No compatible TwitCasting HLS quality was requested")
-        if any(name.startswith("ws_") for name in streams) and not hls:
-            ordered = [name for name in ("ws_main", "ws_mobilesource", "ws_base") if name in streams]
-            ordered.extend(name for name in streams if name.startswith("ws_") and name not in ordered)
-            if "best" in preferences or not preferences:
-                return ordered[0]
-            if "worst" in preferences:
-                return ordered[-1]
-            for preference in preferences:
-                if preference in ordered:
-                    return preference
-            if any(re.fullmatch(r"\d{2,4}p(?:\d+)?", p, re.I) for p in preferences):
-                return ordered[-1]
-            raise EngineError("No matching TwitCasting stream")
-        # Streamlink names may include frame rates (720p60) or alternate
-        # encodings. Prefer an exact name before applying resolution fallback.
-        def resolution(name):
-            match = re.fullmatch(r"(\d{2,4})p(?:\d+(?:\.\d+)?)?(?:_[a-zA-Z0-9_]+)?", name, re.I)
-            return int(match.group(1)) if match else None
-
-        available = [(resolution(name), name) for name in streams if resolution(name) is not None]
+        concrete = {n: v for n, v in streams.items() if n not in ("best", "worst")
+                    and not n.startswith("ws_")}
+        if not concrete and any(k.startswith("ws_") for k in streams):
+            raise EngineError("No compatible HLS source")
+        heights = {n: h for n, v in concrete.items() if (h := source_height(n, v))}
+        ranks = [n for n in ("hls_low", "hls_medium", "hls_high") if n in concrete]
         for name in preferences:
-            if name in ("best", "worst") and available:
-                height = (max if name == "best" else min)(value for value, _ in available)
-                return next(stream for value, stream in available if value == height)
-            if name in streams:
-                if name in ("best", "worst"):
-                    concrete = next((key for key, stream in streams.items()
-                                     if key not in ("best", "worst") and stream is streams[name]), None)
-                    if concrete:
-                        return concrete
+            if name in concrete and not re.match(r"^\d+p", name):
                 return name
-            target = resolution(name)
-            if target is not None and available:
-                lower = [item for item in available if item[0] <= target]
-                height = max(item[0] for item in lower) if lower else min(item[0] for item in available)
-                return next(stream for value, stream in available if value == height)
+            target = source_height(name, None)
+            if name in ("best", "worst") or target:
+                if ranks and len(ranks) == len(concrete) and len(heights) < len(ranks):
+                    if name == "best":
+                        return ranks[-1]
+                    if name == "worst":
+                        return ranks[0]
+                if heights:
+                    if name == "best":
+                        height = max(heights.values())
+                    else:
+                        height = max((h for h in heights.values() if target and h <= target),
+                                     default=min(heights.values()))
+                    matches = [n for n in heights if heights[n] == height]
+                    return name if name in matches else matches[0]
+                if ranks:
+                    if name == "worst" or target and target <= 360:
+                        return ranks[0]
+                    if target and target <= 480 and "hls_medium" in ranks:
+                        return "hls_medium"
+                    return ranks[-1]
+                if name in streams and not any(k.startswith("ws_") and v is streams[name]
+                                               for k, v in streams.items()):
+                    for key, obj in concrete.items():
+                        if obj is streams[name]:
+                            return key
+                    return name
         if not preferences and len(streams) == 1:
             return next(iter(streams))
         if not preferences:
@@ -208,6 +210,7 @@ class StreamlinkEngine:
         sync_on_close: bool = False,
         on_first_packet: Callable[[], None] | None = None,
         on_stream_selected: Callable[[str], None] | None = None,
+        on_sources=None,
     ) -> RecordingResult:
         reader = None
         stage = "resolve"
@@ -218,6 +221,8 @@ class StreamlinkEngine:
             if not streams:
                 raise StreamUnavailableError("Streamlink found no available streams")
             stage = "select"
+            if on_sources:
+                on_sources([source_label(n) for n in list(streams)[:40]])
             selected = self.choose_stream(streams, preferences)
             if on_stream_selected:
                 on_stream_selected(selected)
@@ -238,7 +243,9 @@ class StreamlinkEngine:
                     self._check_disk_space(output_path, on_disk_warning)
                     stage = "first_packet" if not packet_writer.bytes_written else "read"
                     try:
-                        data = reader.read(64 * 1024)
+                        # 64 KiB splits a TS packet at byte 112. Align the next
+                        # request even after a short read from the HLS buffer.
+                        data = reader.read(348 * packet_writer.PACKET_SIZE - packet_writer.trailing_bytes)
                     except (OSError, ValueError) as exc:
                         if stop_event.is_set():
                             break

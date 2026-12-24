@@ -17,3 +17,11 @@ The PySide6 desktop is the primary interface. The CLI is a diagnostic and automa
 An enabled streamer is inspected under the shared API budget. A confirmed live broadcast may start an independent session. The parent records state, observes worker messages and stops workers before validating their files. Bounded retries require confirmation of the same live broadcast. Validated segments may be remuxed into a unique final file. Failure preserves source media and records a review or error state.
 
 Shutdown stops polling and requests all workers to stop. Closing remains pending until resources are released. Startup recovery examines interrupted state and files; it does not assume that an existing file is valid.
+
+## End confirmation and window ownership
+
+A validated NATURAL_EOF enters CONFIRMING_END. The session requests observations from the existing polling coordinator, with a two-second pause before a second request and a 15-second overall limit. An explicit OFFLINE permits FINALIZING. A matching LIVE permits bounded reconnect after the usual fresh identity check. A replacement or unresolved end keeps the outcome conservative. A playable partial output may still require review.
+
+Recording stop signals the reader once. During FINALIZING it only waits. Explicit media cancellation has a separate event. Normal service close allows 90 seconds for shutdown and retains ownership on timeout. The segment probe JSON stores requested, offered and selected-source context alongside the existing segment quality field.
+
+The data lock elects the owner. Only that controller binds a user-restricted Qt local server in activation.py. A secondary launcher retries the SHOW request during startup. The listener queues activation until configuration is ready and answers BUSY during shutdown. The desktop and tray become available after initialization. Windows controls foreground focus.

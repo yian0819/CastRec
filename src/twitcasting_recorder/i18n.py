@@ -4,6 +4,18 @@ from __future__ import annotations
 LANGUAGES = {"zh-CN": "简体中文", "ja-JP": "日本語", "en-US": "English"}
 
 _ROWS = """
+err_media_cancelled|已取消视频处理|動画処理をキャンセルしました|Media processing cancelled by request
+err_media_timeout|视频处理超时|動画処理がタイムアウトしました|Media processing timed out
+err_shutdown|正在等待安全退出|安全な終了を待っています|Waiting for safe shutdown
+processing_result|封装结果|再多重化の結果|Remux result
+source_name|实际直播源|選択された配信ソース|Selected source
+cleanup_RETAINED|已保留原始分段|元のセグメントを保持|Source retained
+cleanup_DELETE_PENDING|清理待确认|削除確認待ち|Cleanup pending
+cleanup_DELETED|已清理原始分段|元のセグメントを削除済み|Source removed
+cleanup_UNKNOWN|保留状态未知|保存状態不明|Retention unknown
+tray_running|CastRec 仍在后台运行。双击托盘图标可恢复窗口。|CastRec はバックグラウンドで動作中です。トレイアイコンをダブルクリックして開きます。|CastRec is still running. Double-click the tray icon to reopen it.
+instance_busy|无法连接正在运行的实例。请检查系统托盘，或等待退出后重试。|起動中のアプリに接続できません。トレイを確認するか、終了後に再試行してください。|Cannot contact the running instance. Check the tray or retry after it exits.
+startup_failure|启动失败。请检查设置、数据文件夹权限及数据库，然后重试。|起動できません。設定、データフォルダーの権限、データベースを確認してください。|Startup failed. Check settings, data folder permissions and the database before retrying.
 path_cloud_warning|云同步可能影响录制性能或造成同步冲突。建议录制后再同步。|クラウド同期は録画性能に影響したり、競合を起こす場合があります。録画後の同期を推奨します。|Cloud sync may affect recording performance or cause conflicts. Consider syncing after recording.
 path_invalid|请选择有效的文件夹路径。|有効なフォルダーを選択してください。|Choose a valid folder path.
 path_runtime|请选择应用程序目录以外的文件夹。|アプリの実行フォルダー以外を選択してください。|Choose a folder outside the application runtime.

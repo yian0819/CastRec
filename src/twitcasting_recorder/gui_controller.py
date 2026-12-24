@@ -137,6 +137,8 @@ def _config_from_payload(payload: dict, path: Path) -> AppConfig:
 class GuiController(QObject):
     """Runs service operations and disk scans outside the Qt GUI thread."""
 
+    activation_ready = Signal(object)
+    secondary = Signal()
     config_ready = Signal(object, object)
     snapshot_ready = Signal(object)
     task_result = Signal(str, object)
@@ -145,6 +147,7 @@ class GuiController(QObject):
     def __init__(self, config_path: str | Path, *,
                  service_factory: Callable = RecorderService, parent: QObject | None = None):
         super().__init__(parent)
+        self.start_language = "zh-CN"
         self.store = GuiConfigStore(config_path)
         self._service_factory = service_factory
         self._executor = ThreadPoolExecutor(max_workers=4, thread_name_prefix="twitcasting-gui")
@@ -185,9 +188,17 @@ class GuiController(QObject):
         def load_and_recover():
             config, payload = self.store.load()
             from twitcasting_recorder.logging_config import create_app_logger
-            create_app_logger(config.data_dir)
-            new_lock = DataDirectoryLock(config.data_dir).acquire()
+            self.start_language = config.language
             try:
+                new_lock = DataDirectoryLock(config.data_dir).acquire()
+            except InstanceAlreadyRunningError:
+                from twitcasting_recorder.activation import request_restore
+                if request_restore(config.data_dir):
+                    return None
+                raise InstanceAlreadyRunningError("instance_busy") from None
+            try:
+                self.activation_ready.emit(config.data_dir)
+                create_app_logger(config.data_dir)
                 database = SQLiteStore(config.data_dir)
                 rows = database.load_or_seed_streamers(config.streamers)
                 recovered = (database.recover_startup(config.recordings_dir) if config.recordings_dir
@@ -608,6 +619,7 @@ class GuiController(QObject):
             raise
         if not same_dir:
             self._instance_lock = candidate_guard
+            self.activation_ready.emit(candidate.data_dir)
             if current_guard is not None:
                 current_guard.release()
         self._database = database
@@ -699,7 +711,8 @@ class GuiController(QObject):
                     media_duration = validation.get("output", {}).get("duration")
                 except (ValueError, TypeError, AttributeError):
                     media_duration = None
-                entries.append({"session_id": row["session_id"], "path": output_path, "streamer": row["screen_id"],
+                entries.append({"processing": (pipeline["pipeline"] or {}).get("state"),
+                                "session_id": row["session_id"], "path": output_path, "streamer": row["screen_id"],
                                 "size_bytes": size, "media_duration": media_duration,
                                 "segments": pipeline["segments"], "retries": len(pipeline["retries"]),
                                 "modified": modified, "started_at": row.get("started_at"),
@@ -737,7 +750,7 @@ class GuiController(QObject):
             service = self.current_service
             return make_report(self.config, service.snapshot() if service else {},
                                self.auth_info["mode"], app_version,
-                               build="m5-i1-frozen" if getattr(sys, "frozen", False) else "source")
+                               build="rc.5" if getattr(sys, "frozen", False) else "source")
         self._submit("diagnostics", collect)
 
     def export_diagnostics(self, path, report):
@@ -766,6 +779,9 @@ class GuiController(QObject):
             try:
                 result = done.result()
                 if name == "_config":
+                    if result is None:
+                        self.secondary.emit()
+                        return
                     self._set_config(*result)
                     self.config_ready.emit(*result)
                 else:
@@ -816,6 +832,8 @@ class GuiController(QObject):
                         self._closed = False
                         self._cancel.clear()
                         self._executor = ThreadPoolExecutor(max_workers=4, thread_name_prefix="twitcasting-gui")
+                if not stopped:
+                    logging.getLogger("twitcasting_recorder").error("TCR_SHUTDOWN pending work; exit deferred")
                 self.task_result.emit("shutdown", stopped)
             except Exception:
                 with self._lock:

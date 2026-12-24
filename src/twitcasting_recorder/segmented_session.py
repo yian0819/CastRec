@@ -9,7 +9,7 @@ import uuid
 import re
 from fractions import Fraction
 
-from twitcasting_recorder.engine import EngineError
+from twitcasting_recorder.engine import EngineError, source_label
 from twitcasting_recorder.persistence import PersistenceError, utc_now
 from twitcasting_recorder.remux import RemuxError, probe_segment, publish_new, remux_segments
 from twitcasting_recorder.session import RecordingSession, SessionStatePersistenceError, SessionStatus
@@ -18,7 +18,7 @@ from twitcasting_recorder.errors import Category, log_exception
 
 
 class SegmentedRecordingSession(RecordingSession):
-    def __init__(self, *, store, retry_check, config, **kwargs):
+    def __init__(self, *, store, retry_check, config, confirm_end=None, **kwargs):
         super().__init__(**kwargs)
         self.store = store
         self.retry_check = retry_check
@@ -30,7 +30,7 @@ class SegmentedRecordingSession(RecordingSession):
         self.retry_number = 0
         self.phase = "STARTING"
         self._persisted_status = None
-        self._stop_requested = False
+        self.confirm_end = confirm_end
         self.actual_quality = None
         self.had_recording = False
         self.recorded_duration_seconds = 0.0
@@ -57,7 +57,7 @@ class SegmentedRecordingSession(RecordingSession):
             None: {"STARTING"},
             "STARTING": {"RECORDING", "RECONNECTING", "STOPPING", "NEEDS_REVIEW", "ERROR"},
             "RECORDING": {"RECONNECTING", "STOPPING", "FINALIZING", "NEEDS_REVIEW", "ERROR"},
-            "RECONNECTING": {"STARTING", "STOPPING", "NEEDS_REVIEW", "ERROR"},
+            "RECONNECTING": {"STARTING", "STOPPING", "FINALIZING", "NEEDS_REVIEW", "ERROR"},
             "STOPPING": {"FINALIZING", "NEEDS_REVIEW", "ERROR"},
             "FINALIZING": {"COMPLETED", "NEEDS_REVIEW", "ERROR"},
         }
@@ -89,20 +89,19 @@ class SegmentedRecordingSession(RecordingSession):
                     "recorded_duration_seconds": self.recorded_duration_seconds}
 
     def stop(self, timeout=15.0, *, reason="USER_STOP"):
+        # Decide and signal under the transition lock, but join outside it.
         with self._lock:
-            first_request = not self._stop_requested
-            self._stop_requested = True
-            if self.status == SessionStatus.FINALIZING:
-                if first_request:
-                    self._media_cancel.set()
-                self._event.set()
-                thread = self._thread
-            else:
-                thread = None
-        if thread is not None:
+            if self.status != SessionStatus.FINALIZING and not self._event.is_set():
+                super().stop(0, reason=reason)
+            thread = self._thread
+        if thread.ident is not None:
             thread.join(timeout)
-            return not thread.is_alive()
-        return super().stop(timeout, reason=reason)
+        return not thread.is_alive()
+
+    def cancel_media(self):
+        with self._lock:
+            if self.status == SessionStatus.FINALIZING:
+                self._media_cancel.set()
 
     def _transition(self, status, phase):
         with self._lock:
@@ -142,13 +141,22 @@ class SegmentedRecordingSession(RecordingSession):
                     # A returned result means the worker exited cleanly and closed the file.
                     if self._stop_persistence_failed:
                         raise SessionStatePersistenceError("Stop state could not be persisted")
-                    info = probe_segment(result.output_path)
+                    try:
+                        info = probe_segment(result.output_path)
+                    except RemuxError as exc:
+                        raise RemuxError(str(exc), Category.INPUT) from exc
+                    info["preferred"] = [source_label(n) for n in self._args[1][:10]]
+                    info["offered"] = result.offered
+                    video = next((s for s in info["streams"] if s["codec_type"] == "video"), {})
+                    self._logger.info("quality preferred=%s offered=%s selected=%s dimensions=%sx%s",
+                                      info["preferred"], result.offered, source_label(result.stream_name),
+                                      video.get("width"), video.get("height"))
                     self.recorded_duration_seconds += info["duration"]
                     for stream in info.get("streams", []):
                         if stream.get("codec_type") == "video" and isinstance(stream.get("height"), int):
                             height = stream["height"]
                             try:
-                                fps = float(Fraction(stream.get("r_frame_rate") or "0"))
+                                fps = float(Fraction(stream.get("avg_frame_rate") or "0"))
                             except (ValueError, ZeroDivisionError):
                                 fps = 0
                             self.actual_quality = f"{height}p{round(fps)}" if fps > 0 else f"{height}p"
@@ -170,6 +178,16 @@ class SegmentedRecordingSession(RecordingSession):
                         incomplete = "Unconfirmed segment end"
                         break
                     failure = "NATURAL_EOF"
+                    if self.confirm_end and not self._event.is_set():
+                        self.phase = "CONFIRMING_END"
+                        outcome = self.confirm_end(self.screen_id, self.broadcast_id, self._event)
+                        if outcome == "OFFLINE":
+                            break
+                        if outcome == "REPLACED":
+                            incomplete = "Broadcast replaced before end confirmation"
+                            break
+                    if self.stop_reason == "API_OFFLINE":
+                        break
                 except WorkerFailure as exc:
                     failure = str(exc)
                     unvalidated_media |= part.is_file() and part.stat().st_size > 0
@@ -189,6 +207,8 @@ class SegmentedRecordingSession(RecordingSession):
                         self.store.save_reconnect(self.session_id, number - 1, "", "FAILED")
                     raise
                 if self._event.is_set():
+                    if failure == "NATURAL_EOF" and self.stop_reason == "API_OFFLINE":
+                        break
                     incomplete = "Stopped after interrupted segment"
                     break
                 if number > self.config.max_reconnect_attempts:
@@ -198,7 +218,13 @@ class SegmentedRecordingSession(RecordingSession):
                 self.store.save_reconnect(self.session_id, number, failure, "WAITING")
                 self._logger.info("reconnect waiting session_id=%s attempt=%d reason=%s",
                                   self.session_id, number, failure)
-                self._transition(SessionStatus.RECONNECTING, "WAITING")
+                with self._lock:
+                    if self._event.is_set():
+                        self.store.save_reconnect(self.session_id, number, failure, "CANCELLED")
+                        if failure != "NATURAL_EOF" or self.stop_reason != "API_OFFLINE":
+                            incomplete = "Reconnect cancelled"
+                        break
+                    self._transition(SessionStatus.RECONNECTING, "WAITING")
                 if self._event.wait(self.config.reconnect_delay_seconds):
                     self.store.save_reconnect(self.session_id, number, failure, "CANCELLED")
                     incomplete = "Reconnect cancelled"
@@ -223,6 +249,9 @@ class SegmentedRecordingSession(RecordingSession):
                     self.store.save_reconnect(self.session_id, number, failure, "CONFIRMED")
                     self._logger.info("reconnect confirmed session_id=%s attempt=%d", self.session_id, number)
                     self._transition(SessionStatus.STARTING, "STARTING")
+            if (cancelled_wait and failure == "NATURAL_EOF" and self.stop_reason == "API_OFFLINE"):
+                cancelled_wait = False
+                incomplete = None
             if not valid_paths:
                 raise RemuxError(incomplete or "No validated segments")
             if cancelled_wait:
@@ -259,15 +288,15 @@ class SegmentedRecordingSession(RecordingSession):
                               self.session_id, len(valid_paths), self.status.value)
         except Exception as exc:
             category = (Category.DATABASE if isinstance(exc, (PersistenceError, SessionStatePersistenceError))
-                        else Category.MEDIA if isinstance(exc, RemuxError)
+                        else exc.category if isinstance(exc, RemuxError)
                         else Category.WORKER if isinstance(exc, WorkerFailure)
-                        else Category.RECORD)
+                        else Category.RECORD if isinstance(exc, EngineError) else Category.INTERNAL)
             log_exception(self._logger, exc, category, "recording", streamer=self.screen_id,
                           session=self.session_id, transient=isinstance(exc, WorkerFailure) and exc.retryable)
             reason = str(exc) if isinstance(exc, (EngineError, RemuxError, SessionStatePersistenceError,
                                                    PersistenceError)) else type(exc).__name__
             self.phase = "NEEDS_REVIEW"
-            self._finish_with_error(reason, needs_review=True)
+            self._finish_with_error(f"TCR_{category.value}: {reason}" if isinstance(exc, RemuxError) else reason, needs_review=True)
 
     def _cleanup_sources(self, paths, stats):
         """Delete only this successfully committed session's unchanged source files."""

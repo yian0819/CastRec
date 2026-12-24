@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "twitcasting-recorder"
-version = "1.0.0rc4"
+version = "1.0.0rc5"
 description = "A Windows application for recording authorized TwitCasting live streams."
 requires-python = ">=3.12,<3.13"
 dependencies = [

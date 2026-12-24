@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0-rc.5
+
+- Keep FFmpeg running across repeated stops, offline events and broadcast changes. Confirm natural stream endings through shared polling before allowing normal cleanup.
+- Align transport reads to TS packet boundaries, including the initial read and reads following a short buffer.
+- Rank compatible HLS sources using available height metadata and a named fallback. Show measured segment properties, requested quality and cleanup status in history.
+- Restore a running window on subsequent launches. Guard tray hiding and delay window presentation until startup succeeds.
+- Distinguish media failure stages, timeout, explicit cancellation and deferred shutdown. Handle diagnostics without a loaded configuration.
+
 ## 1.0.0-rc.4
 
 - Allow user-selected recording folders on local and cloud-synchronized drives.

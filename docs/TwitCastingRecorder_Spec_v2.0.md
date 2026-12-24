@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-This is the authoritative product baseline. Versions 1.3 through 1.7 and milestone reports are superseded historical evidence. M5-I.1 is the frozen, recommended local release candidate. It is not a certification of public distribution or universal stream compatibility.
+This is the authoritative product baseline. Versions 1.3 through 1.7 and milestone reports are superseded historical evidence. CastRec 1.0.0-rc.5 is the current candidate. It is not a certification of public distribution or universal stream compatibility.
 
 ## Product
 
@@ -87,12 +87,11 @@ The service, desktop, CLI, isolated workers, SQLite migrations, finite reconnect
 
 Future release work includes clean-machine acceptance, broader hardware scaling checks and review of redistribution obligations. Universal real-stream compatibility and recovery from arbitrary operating-system failures are not established. Further migration of legacy errors to structured records is incremental work.
 
-The M5-I.1 candidate uses package and installer version 1.0.0 and diagnostic
-build identifier `m5-i1-frozen`. Diagnostic exports contain recognized log codes
+The Windows release uses version 1.0.0-rc.5 and diagnostic build identifier `rc.5`. Diagnostic exports contain recognized log codes
 and metadata, not free-form technical traces. Local logs retain redacted
 exception context. Category codes can represent multiple causes.
 
-The final candidate also redacts quoted credential fields, releases the
+The application also redacts quoted credential fields, releases the
 service lock before waiting for a manual stop, omits local diagnostic commands
 from the frozen CLI, and excludes test helpers and installation provenance
 from the frozen bundle. The local review includes source, frozen-worker,
@@ -106,3 +105,11 @@ FFprobe executables. Frozen builds resolve and verify the bundled tools without
 falling back to PATH. Development builds may use explicit tool overrides.
 Distribute applicable licenses and matching corresponding sources. Missing
 or damaged bundled tools must produce actionable diagnostics.
+
+## Recording lifecycle and desktop activation in rc.5
+
+After validated natural EOF, request up to two fresh checks within 15 seconds through the shared coordinator. OFFLINE permits normal finalization. The same live broadcast can reconnect only under the configured limit. A replacement, failed check or unknown identity cannot prove successful completion. Preserve uncertain media for review. Repeated recording stops must not cancel finalization. Media cancellation is explicit. Do not release the data lock on shutdown timeout.
+
+Rank named HLS variants high, medium, low when heights are unavailable. Exclude incompatible WebSocket streams. Persist sanitized source choices and report verified segment dimensions, average frame rate, codec and container bitrate when available.
+
+Present the window only after successful initialization. Scope activation to the Windows user and data directory. Keep the lock authoritative. Support tray restoration, repeated launch, safe exit and a visible fallback on loss of tray availability.

@@ -38,3 +38,15 @@ when saving settings. If a drive is disconnected, reconnect it or choose another
 folder. Application data, runtime resources and protected system folders cannot
 be used as recording destinations. Existing recordings are never moved by a
 settings change.
+
+## Understanding a recording
+
+Best and worst follow compatible sources. With known heights, a numeric preference selects the highest height within the limit or the lowest if all exceed it. With only unmeasured named HLS sources, 360p prefers the lowest rank, 480p prefers medium when present, and other higher settings prefer the highest rank. Without medium, 480p also prefers the highest rank. These labels do not guarantee a resolution. CastRec does not upscale.
+
+Look in History for the requested quality, selected source, segment dimensions, average frame rate, codec and average TS bitrate. File size and duration describe the output when available. Older entries may lack metadata. A gap warning still matters after successful processing.
+
+At natural stream end, allow time for confirmation and processing. With retention off, CastRec removes only validated segments included in a verified, committed recording. Failed and uncertain sessions keep their sources.
+
+## Background operation
+
+Minimize and close have independent tray preferences. A notification explains the first hide when Windows permits notifications. Double-click the icon, use its Open action or launch CastRec again with the same data directory. Check the hidden icons area. Choose Exit safely to wait for active work before quitting.

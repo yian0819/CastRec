@@ -353,8 +353,9 @@ def test_stop_during_remux_waits_for_worker_and_preserves_source(synthetic_ts, t
     monkeypatch.setattr(pipeline, "remux_segments", cancelled)
     session, store = make_session(tmp_path, LocalEngine(), 0)
     session.start()
-    # A stop during independently started media processing cancels it safely.
     assert processing.wait(15)
+    assert not session.stop(0)
+    session.cancel_media()
     assert session.stop(15)
     assert session.status == SessionStatus.NEEDS_REVIEW
     assert (tmp_path / "segment_001.ts").exists() and not session.output_path.exists()

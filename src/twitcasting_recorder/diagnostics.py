@@ -29,11 +29,11 @@ def log_summaries(log_dir: Path, limit=150):
             rows.append({"severity": "WARNING", "code": "TCR_FILESYSTEM"})
             continue
         for line in lines:
-            match = re.match(r"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d) (INFO|WARNING|ERROR|CRITICAL|DEBUG)\b", line)
+            match = re.match(r"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d) (INFO|WARNING|ERROR|CRITICAL|DEBUG|info|warning|error|critical|debug)\b", line)
             if not match:
                 continue
             code = re.search(r"\bTCR_[A-Z_]+\b", line)
-            rows.append({"time": match[1], "severity": match[2],
+            rows.append({"time": match[1], "severity": match[2].upper(),
                          "code": code[0] if code and code[0] in
                          {"TCR_" + c.value for c in Category} else "TCR_EVENT"})
     return rows[-limit:]
@@ -41,6 +41,9 @@ def log_summaries(log_dir: Path, limit=150):
 
 def make_report(config, snapshot, auth_mode, version, build="source"):
     import shutil
+    if config is None:
+        return {"format": 1, "version": version, "build": build, "initialized": False,
+                "logs": [{"severity": "ERROR", "code": "TCR_CONFIG"}]}
     root = config.recording_root
     try:
         parent = root
